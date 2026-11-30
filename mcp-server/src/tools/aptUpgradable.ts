@@ -18,8 +18,10 @@ export function register(server: McpServer): void {
       fanOut(input.node, async (node) => {
         const args = { ...input, node };
         try {
+          // sed, unlike grep -v, exits 0 when it removes every line, so an
+          // up-to-date node (apt prints only "Listing...") is not an error.
           const output = await execSSH(
-            "apt list --upgradable 2>/dev/null | grep -v '^Listing'",
+            "apt list --upgradable 2>/dev/null | sed '/^Listing/d'",
             args.node,
           );
           return {
