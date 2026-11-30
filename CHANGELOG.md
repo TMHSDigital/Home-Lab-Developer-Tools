@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `homelab_aptUpgradable` reports "All packages are up to date." on a node with nothing to upgrade instead of failing with "Command exited with code 1" (#183).
+
 ## [0.28.0] - 2026-11-26
 
 ### Added

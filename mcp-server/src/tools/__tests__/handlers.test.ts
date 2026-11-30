@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { spawnSync } from "node:child_process";
 
 vi.mock("../../utils/ssh-api.js", () => ({
   execSSH: vi.fn(),
@@ -36,6 +37,7 @@ import { register as backupRun } from "../backupRun.js";
 import { register as nodeStatus } from "../nodeStatus.js";
 import { register as piReboot } from "../piReboot.js";
 import { register as ufwStatus } from "../ufwStatus.js";
+import { register as aptUpgradable } from "../aptUpgradable.js";
 import { register as piStatus, decodeThrottled, annotateStatus } from "../piStatus.js";
 import { register as alertSilences } from "../alertSilences.js";
 import { register as alertSilence, buildSilenceBody } from "../alertSilence.js";
@@ -986,5 +988,45 @@ describe("AdGuard DNS rewrites", () => {
     expect(result.isError).toBe(true);
     expect(result.content[0].text).toContain("HOMELAB_ADGUARD_PASSWORD");
     expect(result.content[0].text).not.toContain(" added.");
+  });
+});
+
+describe("aptUpgradable", () => {
+  const APT = "apt list --upgradable 2>/dev/null";
+  const noShell = !!spawnSync("sh", ["-c", "true"]).error;
+
+  it("reports an up-to-date node as a friendly result, not an error", async () => {
+    mockExecSSH.mockResolvedValueOnce("");
+    const result = await handlerOf(aptUpgradable)({});
+    expect(result.isError).toBeUndefined();
+    expect(result.content[0].text).toBe("All packages are up to date.");
+    expect(cmd().startsWith(`${APT} | `)).toBe(true);
+  });
+
+  it.skipIf(noShell)("builds a filter that exits 0 when apt lists nothing", async () => {
+    mockExecSSH.mockResolvedValueOnce("");
+    await handlerOf(aptUpgradable)({});
+    const filter = cmd().slice(APT.length);
+    const empty = spawnSync("sh", ["-c", `printf 'Listing...\\n'${filter}`], { encoding: "utf8" });
+    expect(empty.status).toBe(0);
+    expect(empty.stdout).toBe("");
+    const one = spawnSync("sh", ["-c", `printf 'Listing...\\nvim/stable 2:9.1 arm64 [upgradable from: 2:9.0]\\n'${filter}`], { encoding: "utf8" });
+    expect(one.status).toBe(0);
+    expect(one.stdout).toBe("vim/stable 2:9.1 arm64 [upgradable from: 2:9.0]\n");
+  });
+
+  it('node: "all" with every node current reports every node as responding', async () => {
+    vi.mocked(listNodes).mockReturnValueOnce([
+      { name: "default", host: "raspberrypi.local", port: 22 },
+      { name: "nas", host: "nas.local", port: 22 },
+    ]);
+    mockExecSSH.mockResolvedValueOnce("").mockResolvedValueOnce("");
+    const result = await handlerOf(aptUpgradable)({ node: "all" });
+    expect(result.isError).toBeUndefined();
+    expect(result.content[0].text).toBe(
+      "2 of 2 nodes responded.\n\n" +
+        "=== default (raspberrypi.local) ===\nAll packages are up to date.\n\n" +
+        "=== nas (nas.local) ===\nAll packages are up to date.",
+    );
   });
 });
