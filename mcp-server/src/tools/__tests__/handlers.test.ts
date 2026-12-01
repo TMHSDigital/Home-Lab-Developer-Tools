@@ -29,6 +29,7 @@ import { register as inventorySync } from "../inventorySync.js";
 import { register as composePs } from "../composePs.js";
 import { register as composePull } from "../composePull.js";
 import { register as serviceHealth } from "../serviceHealth.js";
+import { register as serviceRestart } from "../serviceRestart.js";
 import { register as systemdServices } from "../systemdServices.js";
 import { register as logSearch } from "../logSearch.js";
 import { register as certRenew } from "../certRenew.js";
@@ -422,6 +423,50 @@ describe("piStatus", () => {
     expect(cmd()).toContain("vcgencmd get_throttled; else echo 'N/A'");
     expect(text).toContain("volt=0.8600V");
     expect(text).toContain("Under-voltage: now no, since boot no");
+  });
+});
+
+describe("serviceRestart", () => {
+  const row = (name: string, state: string, status: string) =>
+    JSON.stringify({ Names: name, State: state, Status: status, Ports: "" });
+
+  it("reads status for the exact container name, including stopped containers", async () => {
+    mockExecSSH.mockResolvedValueOnce("grafana").mockResolvedValueOnce(row("grafana", "running", "Up 2 seconds"));
+    const result = await handlerOf(serviceRestart)({ service: "grafana", node: "lab", confirm: true });
+    expect(result.isError).toBeUndefined();
+    expect(result.content[0].text).toBe("Restarted grafana.\ngrafana\tUp 2 seconds");
+    expect(cmd(0)).toBe("docker restart grafana");
+    expect(cmd(1)).toBe("docker ps -a --filter 'name=^/?grafana$' --format '{{json .}}'");
+    expect(mockExecSSH.mock.calls.map((c) => c[1])).toEqual(["lab", "lab"]);
+  });
+
+  it("escapes regex characters in the name filter", async () => {
+    mockExecSSH.mockResolvedValueOnce("").mockResolvedValueOnce(row("app.v2", "running", "Up 1 second"));
+    await handlerOf(serviceRestart)({ service: "app.v2", confirm: true });
+    expect(cmd(1)).toContain("--filter 'name=^/?app\\.v2$'");
+  });
+
+  it("reports a container that exited after the restart as a failure", async () => {
+    mockExecSSH.mockResolvedValueOnce("grafana").mockResolvedValueOnce(row("grafana", "exited", "Exited (1) 1 second ago"));
+    const result = await handlerOf(serviceRestart)({ service: "grafana", confirm: true });
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toBe(
+      "Restarted grafana, but it is not running (state: exited).\ngrafana\tExited (1) 1 second ago",
+    );
+  });
+
+  it("reports a missing container as a failure", async () => {
+    mockExecSSH.mockResolvedValueOnce("grafana").mockResolvedValueOnce("");
+    const result = await handlerOf(serviceRestart)({ service: "grafana", confirm: true });
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toContain('no container named "grafana" was found');
+  });
+
+  it("returns the restart error without reading status", async () => {
+    mockExecSSH.mockRejectedValueOnce(new CommandFailedError("docker", 1, "No such container: grafana"));
+    const result = await handlerOf(serviceRestart)({ service: "grafana", confirm: true });
+    expect(result.isError).toBe(true);
+    expect(mockExecSSH).toHaveBeenCalledTimes(1);
   });
 });
 

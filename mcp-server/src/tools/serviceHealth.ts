@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { execSSH } from "../utils/ssh-api.js";
 import { forNodes, nodeOrAllParam } from "../utils/fan-out.js";
+import { exactNameFilter } from "../utils/container-filter.js";
 import { READ_ONLY } from "../utils/annotations.js";
 
 const inputSchema = {
@@ -21,11 +22,8 @@ const containerSchema = z.object({
 
 /** Container table and problem summary for one node. */
 async function healthReport(service: string | undefined, node: string | undefined): Promise<string> {
-  // docker's name filter is a regex substring match ("grafana" also
-  // matches "grafana-renderer"); anchor it so `service` is an exact name
-  // like in serviceLogs and serviceRestart. Names may carry a leading "/".
-  const exact = service ? `^/?${service.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$` : "";
-  const filter = service ? `--filter 'name=${exact.replace(/'/g, "'\\''")}'` : "";
+  // `service` is an exact container name, like in serviceLogs and serviceRestart.
+  const filter = service ? exactNameFilter(service) : "";
   const ps = await execSSH(`docker ps -a ${filter} --format '{{json .}}'`, node);
 
   const containers = ps.trim()

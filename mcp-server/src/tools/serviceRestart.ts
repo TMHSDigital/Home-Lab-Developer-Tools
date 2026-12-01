@@ -4,12 +4,19 @@ import { execSSH, errorResponse } from "../utils/ssh-api.js";
 import { nodeParam } from "../utils/node-param.js";
 import { confirmParam, confirmCancelled } from "../utils/confirm-param.js";
 import { destructive } from "../utils/annotations.js";
+import { exactNameFilter } from "../utils/container-filter.js";
 
 const inputSchema = {
   ...nodeParam,
   service: z.string().min(1).describe("Container name to restart"),
   ...confirmParam,
 };
+
+const containerSchema = z.object({
+  Names: z.string(),
+  State: z.string(),
+  Status: z.string(),
+});
 
 export function register(server: McpServer): void {
   server.registerTool(
@@ -30,10 +37,33 @@ export function register(server: McpServer): void {
 
       try {
         await execSSH(`docker restart ${args.service}`, args.node);
-        const status = await execSSH(
-          `docker ps --filter "name=${args.service}" --format "{{.Names}}\\t{{.Status}}"`,
+        // -a keeps a container that exited right after starting in the list.
+        const ps = await execSSH(
+          `docker ps -a ${exactNameFilter(args.service)} --format '{{json .}}'`,
           args.node,
         );
+        const line = ps.trim().split("\n")[0];
+        const container = line ? containerSchema.parse(JSON.parse(line)) : undefined;
+
+        if (!container) {
+          return {
+            content: [{
+              type: "text" as const,
+              text: `Restarted ${args.service}, but no container named "${args.service}" was found afterwards.`,
+            }],
+            isError: true,
+          };
+        }
+        const status = `${container.Names}\t${container.Status}`;
+        if (container.State !== "running") {
+          return {
+            content: [{
+              type: "text" as const,
+              text: `Restarted ${args.service}, but it is not running (state: ${container.State}).\n${status}`,
+            }],
+            isError: true,
+          };
+        }
 
         return {
           content: [{
