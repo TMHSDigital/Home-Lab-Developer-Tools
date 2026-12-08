@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.28.1] - 2026-12-08
+
 ### Fixed
 
 - `homelab_speedtestResults` now uses Speedtest Tracker's paginated results API so `count` controls the number of recent results, newest first. Set `HOMELAB_SPEEDTEST_TOKEN` to an API token with `results:read` permission; per-node token overrides are supported.
