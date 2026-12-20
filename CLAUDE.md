@@ -102,7 +102,7 @@ All tools connect to the Pi (or any registered node) via SSH. All tools except `
 | `homelab_composePs` | List running compose containers |
 | `homelab_prometheusQuery` | Run a PromQL query against Prometheus |
 | `homelab_grafanaSnapshot` | Export a Grafana dashboard configuration by UID |
-| `homelab_uptimeKumaStatus` | Get the status of all Uptime Kuma monitors |
+| `homelab_uptimeKumaStatus` | Get monitor statuses from a Uptime Kuma status page |
 | `homelab_alertList` | List alerts from Alertmanager by state |
 | `homelab_alertSilences` | List Alertmanager silences, optionally by state |
 | `homelab_alertSilence` | Create a silence for matching alerts or expire one by ID (requires confirm=true) |

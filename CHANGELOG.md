@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Identify the Uptime Kuma status page in descriptions and results
+
 ## [0.28.2] - 2026-12-13
 
 ### Fixed
