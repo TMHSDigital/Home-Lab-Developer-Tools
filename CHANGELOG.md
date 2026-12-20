@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Document the Speedtest Tracker token requirement for upgrades: HOMELAB_SPEEDTEST_TOKEN with results:read
+
 ## [0.28.2] - 2026-12-13
 
 ### Fixed

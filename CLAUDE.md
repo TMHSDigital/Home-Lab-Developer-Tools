@@ -106,7 +106,7 @@ All tools connect to the Pi (or any registered node) via SSH. All tools except `
 | `homelab_alertList` | List alerts from Alertmanager by state |
 | `homelab_alertSilences` | List Alertmanager silences, optionally by state |
 | `homelab_alertSilence` | Create a silence for matching alerts or expire one by ID (requires confirm=true) |
-| `homelab_speedtestResults` | Get recent Speedtest Tracker results |
+| `homelab_speedtestResults` | Get recent Speedtest Tracker results (requires HOMELAB_SPEEDTEST_TOKEN with results:read) |
 | `homelab_adguardStats` | AdGuard Home DNS statistics and top blocked domains |
 | `homelab_adguardFilters` | List AdGuard filter/blocklists and status |
 | `homelab_adguardQueryLog` | Search the AdGuard DNS query log |
