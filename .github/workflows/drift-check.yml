@@ -9,6 +9,7 @@ on:
 
 jobs:
   drift-check:
+    timeout-minutes: 30
     name: Ecosystem drift check
     runs-on: ubuntu-latest
     permissions:

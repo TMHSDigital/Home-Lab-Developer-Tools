@@ -17,6 +17,7 @@ jobs:
   # plugin manifest) changed since the last tag. Docs, tests and CI changes
   # alone do not publish a new version; they go out with the next release.
   gate:
+    timeout-minutes: 30
     name: Check for shipped changes
     runs-on: ubuntu-latest
     if: "!contains(github.event.head_commit.message, '[skip ci]')"
@@ -49,6 +50,7 @@ jobs:
 
   # The same checks as CI, so a commit that fails them is never tagged.
   test:
+    timeout-minutes: 30
     name: Build and test before release
     needs: gate
     if: needs.gate.outputs.release == 'true'
@@ -80,6 +82,7 @@ jobs:
           pytest tests/ --tb=short
 
   version-and-release:
+    timeout-minutes: 30
     name: Bump version, tag, and release
     needs: [gate, test]
     runs-on: ubuntu-latest

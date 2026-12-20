@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Set workflow job timeouts and surface broken links
+
 ## [0.28.2] - 2026-12-13
 
 ### Fixed

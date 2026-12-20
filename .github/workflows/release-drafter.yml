@@ -12,6 +12,7 @@ permissions: {}
 jobs:
   # Drafting needs to write releases, so it only runs on pushes to main.
   update-release-draft:
+    timeout-minutes: 30
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions:
@@ -24,6 +25,7 @@ jobs:
 
   # Labeling pull requests (including from forks) only needs pull-requests: write.
   autolabel:
+    timeout-minutes: 30
     if: github.event_name == 'pull_request_target'
     runs-on: ubuntu-latest
     permissions:
