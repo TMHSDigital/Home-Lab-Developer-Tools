@@ -21,6 +21,8 @@
 | v0.20.0 | Alertmanager silences | +2 | -- | -- | 53 |
 | v0.23.0 | Backup verification | +1 | -- | -- | 54 |
 | v0.24.0 | systemd unit control | +1 | -- | -- | 55 |
+| v0.28.0 | AdGuard DNS rewrites | +2 | -- | -- | 57 |
+| v0.29.0 | Grafana dashboard import | +1 | -- | -- | 58 |
 | v1.0.0 | Stable Release (planned) | -- | -- | -- | -- |
 
 ---
@@ -245,7 +247,7 @@ Not done from the original plan (still open): an interactive tool reference with
 
 ---
 
-## v0.15.0 - v0.24.x - Hardening and new tools
+## v0.15.0 - v0.29.x - Hardening and new tools
 
 See [CHANGELOG.md](CHANGELOG.md) for the full list. Highlights:
 
@@ -254,6 +256,8 @@ See [CHANGELOG.md](CHANGELOG.md) for the full list. Highlights:
 - [x] MCP tool annotations, confirm previews, configurable SSH port, `node: "all"` fan-out, MCP prompts and resources
 - [x] `homelab_backupCheck` and the OK/STALE verdict in `homelab_backupStatus` (v0.23.0)
 - [x] `homelab_systemdControl` -- confirm-gated systemd unit control (v0.24.0)
+- [x] `homelab_adguardRewrites` / `homelab_adguardRewriteSet` -- list, add and delete local DNS rewrites (confirm-gated, v0.28.0)
+- [x] `homelab_grafanaImport` -- confirm-gated Grafana dashboard import (v0.29.0)
 - [x] Releases automated by `release.yml` (version bump, tag, GitHub release, npm publish)
 
 ---
@@ -279,7 +283,7 @@ Production-ready, fully tested, fully documented.
 - [ ] No known bugs in issue tracker
 - [ ] CHANGELOG, README, CLAUDE.md, ROADMAP.md, plugin.json all version-synced
 
-**Current counts (v0.24): 55 MCP tools, 22 skills, 11 rules**
+**Current counts (v0.29): 58 MCP tools, 22 skills, 11 rules**
 
 ---
 

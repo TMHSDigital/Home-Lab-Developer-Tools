@@ -54,7 +54,7 @@ export function preRebootChecklistText(node?: string): string {
     "",
     "1. Call `homelab_piStatus` and `homelab_serviceHealth` to record the current state.",
     "2. Call `homelab_backupStatus` and confirm its verdict line is OK (a recent snapshot exists).",
-    "3. Call `homelab_kernelInfo` and `homelab_aptUpgradable` to see whether a kernel or package update is pending.",
+    "3. Call `homelab_kernelInfo` and read its Reboot Required and Installed Kernels sections to see whether a reboot is already pending, and `homelab_aptUpgradable` for packages still to install.",
     "4. Call `homelab_systemdServices` for failed units that might not come back cleanly.",
     "5. Call `homelab_alertSilences` and suggest a maintenance silence (`homelab_alertSilence`) for the reboot window; do not create it unless I confirm.",
     "",

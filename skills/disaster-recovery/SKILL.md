@@ -8,6 +8,7 @@ tools:
   - homelab_volumeBackup
   - homelab_backupStatus
   - homelab_backupRun
+  - homelab_systemdServices
 standards-version: 1.10.0
 ---
 
@@ -40,8 +41,8 @@ Optional:
 
 ### Backup Verification
 
-1. Run `homelab_backupStatus` to check the latest restic snapshots and confirm the backup timer is running.
-2. Run `homelab_backupList` to get the full snapshot inventory. Filter by `--tag docker-volume` to see volume-specific snapshots.
+1. Run `homelab_backupStatus` for the OK/STALE verdict and the latest restic snapshots, and `homelab_systemdServices` with the backup timer unit (for example `unit: "restic-backup.timer"`) to confirm the timer is active and see its next run.
+2. Run `homelab_backupList` to get the full snapshot inventory. Pass `tag: "docker-volume"` to see volume-specific snapshots.
 3. Use `homelab_backupDiff` between the two most recent snapshots to verify incremental changes look reasonable (no unexpected large deletions).
 
 ### Full Restore
@@ -69,7 +70,7 @@ sudo rsync -avh /tmp/restore/opt/homelab/ /opt/homelab/
 sudo rsync -avh /tmp/restore/etc/ /etc/ --exclude=fstab --exclude=hostname
 ```
 
-4. Restore Docker volumes individually using `homelab_backupRestore` with `include: "/var/lib/docker/volumes/VOLUME_NAME"`.
+4. Restore Docker volumes individually using `homelab_backupRestore` with `snapshot` (from `homelab_backupList` with `tag: "docker-volume"`), `target: "/"`, `include: "/var/lib/docker/volumes/VOLUME_NAME/_data"` and `confirm: true`.
 
 5. Restart Docker and bring stacks up:
 

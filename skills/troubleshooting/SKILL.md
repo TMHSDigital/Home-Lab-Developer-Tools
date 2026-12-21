@@ -11,6 +11,8 @@ tools:
   - homelab_diagnostics
   - homelab_systemdServices
   - homelab_systemdControl
+  - homelab_networkInfo
+  - homelab_openPorts
 standards-version: 1.10.0
 ---
 
@@ -39,7 +41,7 @@ Use this skill when the user wants to:
    - Call `homelab_healthCheck` first for a quick pass/fail on SSH, Docker, curl, restic, certbot and systemd; call `homelab_diagnostics` when you need a full debug bundle (OS, kernel, Docker, memory, disk, network).
    - Single container? Call `homelab_serviceLogs` for that service and `homelab_serviceHealth` for container state.
    - All services down? Call `homelab_piStatus` to check if the Pi itself is healthy.
-   - Network issue? Call `homelab_networkInfo` to inspect interfaces, routes, and DNS.
+   - Network issue? Call `homelab_networkInfo` for IPv4 addresses, the default route, DNS servers and Tailscale, and `homelab_openPorts` for listening ports.
    - Call `homelab_sshTest` first -- if SSH is unreachable, the Pi may be offline or network is down.
 2. **Container crash debugging**:
    - Check container status with `homelab_serviceHealth` (it lists stopped containers too) -- look for `Restarting`, `Exited`, or `unhealthy`.
@@ -51,7 +53,7 @@ Use this skill when the user wants to:
      - **Corrupt data** -- volume data corruption. Try removing the volume and redeploying (after backup).
    - Restart the container: call `homelab_serviceRestart` or `homelab_composeUp` to recreate.
 3. **Network debugging**:
-   - Call `homelab_networkInfo` for interface status, IP addresses, and routing.
+   - Call `homelab_networkInfo` for IP addresses, the default route and DNS servers.
    - DNS resolution: check if AdGuard Home is running via `homelab_serviceHealth`. Test resolution with `dig @localhost <domain>`.
    - Inter-container networking: containers on the same Docker network should resolve each other by service name. Check the compose network configuration.
    - External access through Nginx Proxy Manager: verify proxy host config, SSL certificate status, and upstream target.
@@ -129,7 +131,8 @@ Use this skill when the user wants to:
 | `homelab_composeUp` | Recreate containers after config fixes |
 | `homelab_composeDown` | Stop a stack cleanly before redeployment |
 | `homelab_composePull` | Pull latest images to fix known bugs |
-| `homelab_networkInfo` | Inspect network interfaces, routes, DNS |
+| `homelab_networkInfo` | IPv4 addresses, default route, DNS, Tailscale |
+| `homelab_openPorts` | Listening TCP ports and owning processes |
 | `homelab_diskUsage` | Check if disk full is causing failures |
 | `homelab_aptUpdate` | Check for system package updates that fix bugs |
 

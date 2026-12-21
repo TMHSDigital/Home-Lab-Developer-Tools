@@ -19,7 +19,15 @@ const DANGEROUS_PATTERNS: Array<[RegExp, string]> = [
   [/:\(\)\s*\{\s*:\|:&\s*\};:/, "fork bomb"],
   [/\bchmod\s+-R\s+777\s+\//, "chmod -R 777 /"],
   [/\b(curl|wget)\b[^|]*\|\s*(sudo\s+)?(sh|bash)\b/i, "curl|sh pipe"],
-  [/\b(shutdown\s+-h|halt|poweroff)\b/i, "host power off"],
+  // Power-off only in command position (start, after ; & | ( ` $( or a
+  // newline, optionally behind sudo/exec/a bin path), or as a systemctl verb,
+  // so the words inside quoted tool arguments ("NAS will halt",
+  // systemd-poweroff.service) are not refused.
+  [
+    /(?:^|[;&|(`\n]|\$\()\s*(?:sudo\s+(?:-\S+\s+)*)?(?:exec\s+)?(?:\/usr)?(?:\/s?bin\/)?(?:shutdown\s+(?:-\S+\s+)*-[a-z]*[hP]|halt|poweroff)\b/i,
+    "host power off",
+  ],
+  [/\bsystemctl\s+(?:-\S+\s+)*(?:poweroff|halt)\b/i, "host power off"],
 ];
 
 export function assertCommandSafe(command: string): void {
@@ -369,7 +377,19 @@ export async function execSSH(
                     `${stderr.toString().trim() || stdout.toString().trim()}\nRemote command terminated by signal ${signal}`.trim(),
                   ),
                 );
-              } else if (code !== 0 && code !== null && code !== undefined) {
+              } else if (code === null || code === undefined) {
+                // The channel closed without an exit-status: the connection
+                // dropped (reboot, sshd stopped) before the command finished.
+                // Partial output must not be reported as success.
+                const partial = stderr.toString().trim() || stdout.toString().trim();
+                reject(
+                  new CommandFailedError(
+                    command,
+                    -1,
+                    `${partial}\nConnection closed before the remote command reported an exit status; it may not have finished.`.trim(),
+                  ),
+                );
+              } else if (code !== 0) {
                 // Commands using 2>&1 put their diagnostic in stdout. Both
                 // streams are already bounded by TailBuffer.
                 reject(new CommandFailedError(command, code, stderr.toString().trim() || stdout.toString().trim()));

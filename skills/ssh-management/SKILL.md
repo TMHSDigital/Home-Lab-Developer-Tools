@@ -6,6 +6,8 @@ tools:
   - homelab_journalLogs
   - homelab_systemdServices
   - homelab_nodeExec
+  - homelab_ufwStatus
+  - homelab_networkInfo
 standards-version: 1.10.0
 ---
 
@@ -95,14 +97,15 @@ Use this skill when the user wants to:
 | `homelab_nodeExec` | Validate and reload sshd after config changes (`confirm: true`) |
 | `homelab_systemdServices` | Check the `ssh.service` unit status |
 | `homelab_journalLogs` | Inspect sshd journal entries (`unit: "ssh"`) for auth failures or config errors |
-| `homelab_networkInfo` | Verify the Pi's IP and network interfaces |
+| `homelab_networkInfo` | Verify the Pi's IPv4 addresses and default route |
+| `homelab_ufwStatus` | Check UFW allows the SSH port before changing it |
 
 ## Common Pitfalls
 
 - **Locking yourself out** -- always verify key-based login works in a separate session before disabling password auth. Keep a backup access method (e.g., console via Cockpit or physical access).
 - **Wrong permissions** -- `~/.ssh` must be 700, `authorized_keys` must be 600. sshd silently ignores keys with wrong permissions.
 - **Agent forwarding security** -- only enable ForwardAgent for trusted hosts. A compromised Pi with agent forwarding can use your keys.
-- **Firewall blocking** -- if UFW is active, ensure port 22 (or custom SSH port) is allowed before restarting sshd. Call `homelab_networkInfo` to check. After moving sshd to another port, set `HOMELAB_PI_PORT` (or `port` in the node's `HOMELAB_NODES` entry) so the MCP tools can still connect.
+- **Firewall blocking** -- if UFW is active, ensure port 22 (or custom SSH port) is allowed before restarting sshd. Call `homelab_ufwStatus` to check. After moving sshd to another port, set `HOMELAB_PI_PORT` (or `port` in the node's `HOMELAB_NODES` entry) so the MCP tools can still connect.
 - **Windows line endings** -- if editing sshd_config or authorized_keys from Windows, ensure LF line endings, not CRLF.
 
 ## See Also

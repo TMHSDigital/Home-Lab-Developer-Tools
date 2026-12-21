@@ -42,7 +42,7 @@ Optional:
 
 ### Container Log Search
 
-1. Use `homelab_logSearch` with a grep pattern to find matching log lines across all containers.
+1. Use `homelab_logSearch` with a case-insensitive extended regex (`a|b` alternation works) to find matching log lines across all containers, stopped ones included.
 2. If you know the container, pass `service` to limit the search scope.
 3. Use `homelab_serviceLogs` to get the full recent log tail of a specific container for context.
 
@@ -94,7 +94,7 @@ Optional:
 ## MCP Usage
 
 - `homelab_journalLogs` -- primary tool for systemd/OS-level log queries with unit, priority, time, and line count filters
-- `homelab_logSearch` -- search across one or all container logs with grep patterns
+- `homelab_logSearch` -- search one or all containers' logs (stopped ones included) with an extended regex
 - `homelab_serviceLogs` -- get the raw recent log tail from a specific container
 
 ## Common Pitfalls

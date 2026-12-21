@@ -34,7 +34,7 @@ Use this skill when the user wants to:
 
 ## Workflow
 
-1. **Assess current state** -- call `homelab_piStatus` for system overview, `homelab_networkInfo` for open ports and interfaces, and `homelab_sshTest` to verify connectivity.
+1. **Assess current state** -- call `homelab_piStatus` for system overview, `homelab_openPorts` for listening ports and their processes, `homelab_ufwStatus` for the firewall state, and `homelab_sshTest` to verify connectivity.
 2. **UFW firewall setup**:
    - Enable UFW with default deny incoming: `sudo ufw default deny incoming`
    - Allow SSH: `sudo ufw allow 22/tcp`
@@ -46,7 +46,7 @@ Use this skill when the user wants to:
    - Allow local network access to internal services:
      ```
      sudo ufw allow from 192.168.1.0/24 to any port 9090 proto tcp  # Cockpit
-     sudo ufw allow from 192.168.1.0/24 to any port 9000 proto tcp  # Portainer
+     sudo ufw allow from 192.168.1.0/24 to any port 9443 proto tcp  # Portainer (HTTPS UI)
      ```
    - Enable UFW: `sudo ufw enable`
    - Verify with `sudo ufw status verbose`.
@@ -75,7 +75,7 @@ Use this skill when the user wants to:
 4. **SSH lockdown**:
    - Disable password auth, disable root login, restrict users (see `ssh-management` skill for detailed steps).
    - Reload sshd after changes via `homelab_nodeExec` with `node: "default"` (or the target node), `command: "sudo sshd -t && sudo systemctl reload ssh"` and `confirm: true`.
-5. **Container security**:
+5. **Container security** -- call `homelab_containerScan` to find known vulnerabilities in the running images, then:
    - Run containers as non-root where possible -- set `user: "1000:1000"` in compose files.
    - Use read-only root filesystems: `read_only: true` with explicit tmpfs mounts for writable paths.
    - Drop all capabilities and add only what is needed:
@@ -95,7 +95,7 @@ Use this skill when the user wants to:
    - Enable admin token with a strong value: `ADMIN_TOKEN=<argon2-hash>`
    - Restrict admin panel access to local network via Nginx Proxy Manager rules.
    - Enable 2FA enforcement for all users.
-8. **Validate** -- call `homelab_serviceHealth` to confirm all services are still running after hardening. Call `homelab_networkInfo` to verify firewall state.
+8. **Validate** -- call `homelab_serviceHealth` to confirm all services are still running after hardening. Call `homelab_ufwStatus` to verify the firewall rules and `homelab_openPorts` to confirm only the expected ports are listening.
 
 ## Key References
 
@@ -113,7 +113,7 @@ Use this skill when the user wants to:
 **Agent response**:
 
 1. Call `homelab_sshTest` to confirm connectivity.
-2. Call `homelab_networkInfo` to identify current open ports.
+2. Call `homelab_openPorts` to identify listening ports and `homelab_ufwStatus` to see the current rules.
 3. Guide UFW setup:
    ```bash
    sudo ufw default deny incoming
@@ -134,7 +134,9 @@ Use this skill when the user wants to:
 |------|---------|
 | `homelab_sshTest` | Verify SSH access before and after lockdown changes |
 | `homelab_piStatus` | System overview before hardening |
-| `homelab_networkInfo` | Inspect open ports, interfaces, and firewall state |
+| `homelab_openPorts` | List listening TCP ports and their processes |
+| `homelab_ufwStatus` | Read UFW status and rules |
+| `homelab_containerScan` | Scan container images for vulnerabilities |
 | `homelab_serviceHealth` | Confirm services survive firewall and config changes |
 | `homelab_systemdControl` | Restart or reload native services such as fail2ban (`confirm: true`) |
 | `homelab_nodeExec` | Validate and reload sshd in one step (`sudo sshd -t && sudo systemctl reload ssh`, `confirm: true`) |
@@ -149,7 +151,7 @@ Use this skill when the user wants to:
 - **fail2ban banning your own IP** -- whitelist your workstation IP in `jail.local` with `ignoreip = 127.0.0.1/8 192.168.1.0/24`.
 - **Breaking containers with read_only** -- some containers write to unexpected paths. Test with `read_only: true` and add tmpfs mounts for paths that fail.
 - **Docker socket exposure** -- mounting `/var/run/docker.sock` gives a container full root access to the host. Use a socket proxy with limited API access.
-- **UFW and Docker conflict** -- Docker modifies iptables directly, bypassing UFW. Install `ufw-docker` or use `DOCKER_IPTABLES=false` and manage rules manually.
+- **UFW and Docker conflict** -- Docker modifies iptables directly, bypassing UFW. Install `ufw-docker` or set `"iptables": false` in `/etc/docker/daemon.json` and manage the rules yourself (this breaks container networking until you add them).
 - **Forgetting to persist rules** -- UFW rules persist by default, but fail2ban bans are temporary. Ensure `bantime` and `findtime` match your threat model.
 
 ## See Also

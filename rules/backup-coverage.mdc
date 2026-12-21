@@ -29,14 +29,14 @@ standards-version: 1.10.0
 ## What to Do
 
 - Add named volumes for any service that stores persistent data
-- Ensure all named volumes are covered by the restic backup path or have a dedicated `homelab_volumeBackup` schedule
+- Ensure all named volumes are covered by the restic backup path or are backed up by name in the backup script or timer (`homelab_volumeBackup` is a one-shot backup of a single volume, not a schedule)
 - Move bind mounts into `/opt/homelab/docker/` (or the configured backup root) so they are included in the nightly restic run
 - For services with large, replaceable data (media caches, build artifacts), document them as intentionally excluded rather than silently skipping them
 
 ## Verifying Coverage
 
-- Run `homelab_backupList --tag docker-volume` to confirm volume-level snapshots exist
-- Run `homelab_backupStatus` to confirm the last successful backup timestamp is recent
+- Call `homelab_backupList` with `tag: "docker-volume"` to confirm volume-level snapshots exist
+- Call `homelab_backupStatus` and confirm its verdict line is OK (the newest snapshot is recent)
 - Cross-reference the volume list from `docker volume ls` against backup snapshots
 
 ## Exceptions

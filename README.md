@@ -243,7 +243,7 @@ Add to your Cursor MCP config (`.cursor/mcp.json`):
 | Tool | What It Does |
 |---|---|
 | `homelab_journalLogs` | Query systemd journal with unit, priority, and time filters |
-| `homelab_logSearch` | Search across container logs with grep patterns |
+| `homelab_logSearch` | Search container logs, including stopped ones, with an extended regex |
 
 **Notifications** (2)
 
@@ -266,7 +266,7 @@ Add to your Cursor MCP config (`.cursor/mcp.json`):
 |---|---|
 | `homelab_aptUpgradable` | List upgradable packages with version details |
 | `homelab_aptHistory` | Show dated apt history: install, upgrade, remove, purge, downgrade, reinstall |
-| `homelab_kernelInfo` | Kernel version, boot parameters, loaded modules |
+| `homelab_kernelInfo` | Kernel version, reboot-required flag, installed kernels, boot parameters, loaded modules |
 | `homelab_systemdServices` | List systemd units or get status of a specific unit |
 | `homelab_systemdControl` | Start, stop, restart, reload, enable or disable a systemd unit (requires confirm=true) |
 
@@ -275,7 +275,7 @@ Add to your Cursor MCP config (`.cursor/mcp.json`):
 | Tool | What It Does |
 |---|---|
 | `homelab_nodeList` | List all managed nodes and connection status |
-| `homelab_nodeExec` | Execute a command on a specific node |
+| `homelab_nodeExec` | Execute a command on a specific node (requires confirm=true) |
 | `homelab_nodeStatus` | Get system status for a specific node |
 | `homelab_inventorySync` | Discover nodes from Ansible inventory or Tailscale |
 
@@ -421,7 +421,9 @@ Any client supporting MCP stdio transport can use the Home Lab MCP server. Point
 | v0.17.0 | AdGuard filter toggle | +1 | -- | -- | 51 |
 | v0.20.0 | Alertmanager silences | +2 | -- | -- | 53 |
 | v0.23.0 | Backup verification | +1 | -- | -- | 54 |
-| **v0.24.0** | **systemd unit control** | **+1** | **--** | **--** | **55** |
+| v0.24.0 | systemd unit control | +1 | -- | -- | 55 |
+| v0.28.0 | AdGuard DNS rewrites | +2 | -- | -- | 57 |
+| **v0.29.0** | **Grafana dashboard import** | **+1** | **--** | **--** | **58** |
 | v1.0.0 | Stable Release (planned) | -- | -- | -- | -- |
 
 See [ROADMAP.md](ROADMAP.md) for detailed per-version tool, skill, and rule breakdowns.

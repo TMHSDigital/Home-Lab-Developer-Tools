@@ -52,7 +52,8 @@ Optional:
    Alert on partitions above 85% usage, especially `/` and `/opt/homelab`.
 7. **Report findings** -- present a summary table with status indicators.
 8. **Reboot if requested** -- call `homelab_piReboot` only when the user explicitly
-   asks. Always confirm before executing. Warn that all Docker services will restart.
+   asks. Call it with `confirm: false` first to show the preview, and with `confirm: true`
+   only after the user agrees. Warn that all Docker services will restart.
 
 ## Key References
 
@@ -80,7 +81,8 @@ Optional:
 
 **Assistant actions:**
 1. Confirm with user that a reboot will interrupt all running services
-2. Call `homelab_piReboot`
+2. Call `homelab_piReboot` with `confirm: false` to show the pre-checks and command
+3. After the user agrees, call `homelab_piReboot` with `confirm: true`
 
 ## MCP Usage
 

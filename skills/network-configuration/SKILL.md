@@ -6,6 +6,10 @@ tools:
   - homelab_adguardStats
   - homelab_npmProxyHosts
   - homelab_openPorts
+  - homelab_ufwStatus
+  - homelab_adguardRewrites
+  - homelab_adguardFilters
+  - homelab_systemdServices
 standards-version: 1.10.0
 ---
 
@@ -38,19 +42,23 @@ Optional:
 ## Workflow
 
 1. **Verify connectivity** -- call `homelab_sshTest`.
-2. **Gather network state** -- call `homelab_networkInfo` to retrieve IP addresses,
-   active interfaces, listening ports, and routing table.
+2. **Gather network state** -- call `homelab_networkInfo` for IPv4 addresses, the
+   default route, DNS servers and Tailscale status, and `homelab_openPorts` for the
+   listening TCP ports and the processes that own them.
 3. **Identify the task** and branch:
 
    **For DNS/AdGuard Home:**
    - Check AdGuard health via `homelab_serviceHealth`
-   - Review DNS rewrites and filtering rules
+   - Read query volume and top blocked domains with `homelab_adguardStats`
+   - Review DNS rewrites with `homelab_adguardRewrites` and filter lists with
+     `homelab_adguardFilters`
    - Guide the user through AdGuard's web UI at `http://pi:3000` (or the
      configured port) for filter list management
    - For custom DNS rewrites, edit via the AdGuard API or config file
 
    **For Reverse Proxy (Nginx Proxy Manager):**
    - Check NPM health via `homelab_serviceHealth`
+   - List existing proxy hosts with `homelab_npmProxyHosts` before adding one
    - Access NPM at `http://pi:81` for the admin UI
    - Create a proxy host: set domain, forward hostname/IP, forward port, and
      enable SSL with Let's Encrypt or a custom certificate
@@ -58,19 +66,20 @@ Optional:
      or a wildcard cert from a DNS challenge provider
 
    **For Tailscale VPN:**
-   - Verify Tailscale is running via `homelab_serviceHealth`
-   - Check Tailscale status and connected nodes
+   - Read the Tailscale section of `homelab_networkInfo` for status and connected
+     nodes, or call `homelab_systemdServices` with `unit: "tailscaled"` for the daemon
+     (`homelab_serviceHealth` covers Docker containers only)
    - Guide auth key setup for headless Pi enrollment
    - Configure subnet routing to expose the home lab LAN to the tailnet
    - Set up MagicDNS for `*.ts.net` access to services
 
    **For Port/Firewall Management:**
-   - List listening ports from `homelab_networkInfo`
-   - Review ufw or nftables rules
+   - List listening ports with `homelab_openPorts`
+   - Review UFW rules with `homelab_ufwStatus`
    - Open or close ports as needed, with confirmation from the user
 
-4. **Verify changes** -- call `homelab_networkInfo` again and test connectivity
-   to the affected services via `homelab_serviceHealth`.
+4. **Verify changes** -- call `homelab_openPorts` and `homelab_ufwStatus` again and
+   check the affected services via `homelab_serviceHealth`.
 5. **Report** -- summarize configuration changes and any follow-up steps.
 
 ## Key References
@@ -82,9 +91,9 @@ Network stack services and ports:
 
 Config file locations:
 ```
-/opt/homelab/docker/network/
-  docker-compose.yml              # AdGuard, NPM, Tailscale containers
-  adguard/conf/AdGuardHome.yaml   # AdGuard configuration
+/opt/homelab/docker/
+  compose.network.yml             # AdGuard Home, Nginx Proxy Manager
+  adguard/confdir/AdGuardHome.yaml  # AdGuard configuration
   npm/data/                       # NPM database and certs
 ```
 
@@ -104,11 +113,12 @@ Common internal service ports:
 **Assistant actions:**
 1. Call `homelab_sshTest`
 2. Call `homelab_serviceHealth` for Nginx Proxy Manager
-3. Call `homelab_networkInfo` to confirm Grafana is listening on port 3000
+3. Call `homelab_openPorts` and look for Grafana's port (3000 by default) in the output
 4. Guide user through NPM proxy host creation
 
 **Response:**
-> NPM is healthy. Grafana is listening on port 3000. In Nginx Proxy Manager:
+> NPM is healthy, and `homelab_openPorts` shows port 3000 listening (owned by
+> docker-proxy, so check `homelab_composePs` to confirm it is Grafana). In Nginx Proxy Manager:
 > 1. Add a new proxy host for `grafana.home.lab`
 > 2. Forward to `grafana` (container name) on port 3000
 > 3. Enable "Websockets Support" for live dashboard updates
@@ -119,7 +129,7 @@ Common internal service ports:
 **User:** "Why can't I reach Portainer from outside my network?"
 
 **Assistant actions:**
-1. Call `homelab_networkInfo` -- check if port 9443 is exposed
+1. Call `homelab_openPorts` -- check if port 9443 is listening, and `homelab_ufwStatus` -- check whether UFW allows it
 2. Call `homelab_serviceHealth` for Portainer
 3. Check if Tailscale or NPM is routing external traffic
 
@@ -128,7 +138,11 @@ Common internal service ports:
 | Tool                    | Purpose                                         |
 |--------------------------|-----------------------------------------------|
 | `homelab_sshTest`        | Validate SSH connectivity                      |
-| `homelab_networkInfo`    | Get IPs, ports, interfaces, routing table      |
+| `homelab_networkInfo`    | IPv4 addresses, default route, DNS, Tailscale  |
+| `homelab_openPorts`      | Listening TCP ports and owning processes       |
+| `homelab_ufwStatus`      | UFW firewall rules and status                  |
+| `homelab_adguardStats`   | AdGuard query and blocking statistics          |
+| `homelab_npmProxyHosts`  | Existing NPM proxy hosts                       |
 | `homelab_serviceHealth`  | Check health of network services               |
 | `homelab_serviceLogs`    | Debug DNS or proxy errors                      |
 | `homelab_serviceRestart` | Restart network services after config changes  |
@@ -141,7 +155,7 @@ Common internal service ports:
   port 53 and blocks AdGuard. Disable the stub listener:
   `DNSStubListener=no` in `/etc/systemd/resolved.conf`.
 - **AdGuard and Grafana port clash** -- both default to port 3000. The compose
-  files should remap one of them. Verify with `homelab_networkInfo`.
+  files should remap one of them. Verify with `homelab_openPorts`.
 - **Let's Encrypt rate limits** -- requesting too many certs for the same domain
   in a short period triggers rate limiting. Use staging certs for testing.
 - **Tailscale subnet routing** -- enabling `--advertise-routes` on the Pi requires

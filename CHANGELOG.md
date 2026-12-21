@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `homelab_kernelInfo` reports whether a reboot is required (the `/var/run/reboot-required` flag and the packages that set it) and lists installed kernels next to the running release. The os-update-management skill and the `pre-reboot-checklist` prompt now use these sections instead of claiming kernelInfo compares running and installed kernels (#199).
+
+### Changed
+
+- Every workflow action is pinned to a full commit SHA with a version comment (#231).
+- `@types/node` is pinned to Node 22, the declared minimum, and dependency review fails on runtime dependencies outside a permissive license allow list (#213).
+
+### Fixed
+
+- `execSSH` treats a channel that closes without an exit status (a dropped connection, a reboot mid-command) as a failure carrying the partial output, instead of reporting success (#186).
+- The command guard refuses power-off commands only in command position or as a `systemctl` verb, so tool arguments such as an ntfy message "NAS will halt", an AdGuard search for "poweroff", `systemd-poweroff.service` or a silence comment no longer trip it (#188).
+- `homelab_logSearch` uses extended regex, so `OOM|killed` matches either word, and the all-containers mode searches stopped containers too (#189).
+- Skills no longer send the agent to `homelab_networkInfo` for ports, firewall state or routing it never returns: network-configuration, security-hardening, ssh-management and troubleshooting use `homelab_openPorts` and `homelab_ufwStatus`, the networkInfo description says what it returns, the Docker iptables setting is correct, and the network stack layout matches docker-compose-stacks (#198).
+- Backup skills and the backup-coverage rule describe what `homelab_backupStatus` returns, restore with `homelab_backupRestore` and stop Vaultwarden's real stack (`compose.apps.yml`), and use MCP parameters instead of CLI flags (#200).
+- README and ROADMAP roadmap tables, highlights and counts now run through v0.29.0 and 58 tools (#225).
+- The docs site's Cursor config example uses `raspberrypi.local` and `~/.ssh/id_ed25519`, matching the README (#227).
+- Docs drift: multi-node skill describes the `node` parameter and invalid `HOMELAB_NODES` correctly, pi-system-management shows the piReboot confirm preview, AGENTS.md lists `release.yml` and `drift-check.yml` and the required `tools:` key, and the README marks `homelab_nodeExec` as confirm-gated (#214).
+
 ## [0.29.2] - 2026-12-21
 
 ### Fixed
