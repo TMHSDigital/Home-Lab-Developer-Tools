@@ -18,6 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `execSSH` treats a channel that closes without an exit status (a dropped connection, a reboot mid-command) as a failure carrying the partial output, instead of reporting success (#186).
+- The command guard refuses power-off commands only in command position or as a `systemctl` verb, so tool arguments such as an ntfy message "NAS will halt", an AdGuard search for "poweroff", `systemd-poweroff.service` or a silence comment no longer trip it (#188).
+- `homelab_logSearch` uses extended regex, so `OOM|killed` matches either word, and the all-containers mode searches stopped containers too (#189).
 - Skills no longer send the agent to `homelab_networkInfo` for ports, firewall state or routing it never returns: network-configuration, security-hardening, ssh-management and troubleshooting use `homelab_openPorts` and `homelab_ufwStatus`, the networkInfo description says what it returns, the Docker iptables setting is correct, and the network stack layout matches docker-compose-stacks (#198).
 - Backup skills and the backup-coverage rule describe what `homelab_backupStatus` returns, restore with `homelab_backupRestore` and stop Vaultwarden's real stack (`compose.apps.yml`), and use MCP parameters instead of CLI flags (#200).
 - README and ROADMAP roadmap tables, highlights and counts now run through v0.29.0 and 58 tools (#225).

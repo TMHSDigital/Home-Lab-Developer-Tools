@@ -27,7 +27,7 @@
   {"name": "homelab_serviceLogs", "description": "Tail recent logs from a Docker container", "category": "Docker & Compose"},
   {"name": "homelab_serviceRestart", "description": "Restart a Docker container (requires confirm=true)", "category": "Docker & Compose"},
   {"name": "homelab_containerScan", "description": "Scan running container images for vulnerabilities using Trivy", "category": "Docker & Compose"},
-  {"name": "homelab_logSearch", "description": "Search across Docker container logs with grep patterns", "category": "Docker & Compose"},
+  {"name": "homelab_logSearch", "description": "Search Docker container logs, including stopped containers, with an extended regex", "category": "Docker & Compose"},
   {"name": "homelab_journalLogs", "description": "Query systemd journal logs with filters", "category": "Docker & Compose"},
   {"name": "homelab_backupStatus", "description": "Check latest restic backup snapshots", "category": "Backups"},
   {"name": "homelab_backupRun", "description": "Trigger a restic backup (requires confirm=true)", "category": "Backups"},

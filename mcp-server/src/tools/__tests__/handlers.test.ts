@@ -901,6 +901,27 @@ describe("inventorySync", () => {
   });
 });
 
+describe("command guard and free-text arguments", () => {
+  const words = ["halt", "poweroff", "shutdown -h"];
+  const cases: Array<[string, (word: string) => Record<string, unknown>]> = [
+    ["adguardQueryLog", (w) => ({ search: w })],
+    ["ntfySend", (w) => ({ topic: "ops", message: `NAS will ${w} at 2am`, title: w })],
+    ["systemdServices", (w) => ({ unit: `systemd-${w.split(" ")[0]}.service` })],
+    ["journalLogs", (w) => ({ unit: `${w.split(" ")[0]}.target` })],
+    ["alertSilence", (w) => ({ action: "create", matchers: [{ name: "alertname", value: "NodeDown" }], comment: `planned ${w} of the NAS`, confirm: true })],
+  ];
+  it.each(cases.flatMap(([tool, args]) => words.map((w) => [tool, w, args(w)] as const)))(
+    "%s with %j passes assertCommandSafe",
+    async (tool, _word, args) => {
+      const { assertCommandSafe } = await vi.importActual<typeof import("../../utils/ssh-api.js")>("../../utils/ssh-api.js");
+      mockExecSSH.mockResolvedValue('{"silenceID":"x"}');
+      await invoke(tool, args);
+      expect(mockExecSSH).toHaveBeenCalled();
+      for (const call of mockExecSSH.mock.calls) expect(() => assertCommandSafe(call[0])).not.toThrow();
+    },
+  );
+});
+
 describe("logSearch", () => {
   it("passes the pattern as data so the command guard allows words like poweroff", async () => {
     const { assertCommandSafe } = await vi.importActual<typeof import("../../utils/ssh-api.js")>("../../utils/ssh-api.js");
@@ -910,7 +931,8 @@ describe("logSearch", () => {
       await handlerOf(logSearch)(args);
       expect(() => assertCommandSafe(cmd())).not.toThrow();
       expect(cmd()).toContain(Buffer.from(args.pattern).toString("base64"));
-      expect(cmd()).toContain('grep -i -e "$pat"');
+      expect(cmd()).toContain('grep -iE -e "$pat"');
+      if (!("service" in args)) expect(cmd()).toContain("docker ps -a --format");
     }
   });
 

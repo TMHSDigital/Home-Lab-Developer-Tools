@@ -243,7 +243,7 @@ Add to your Cursor MCP config (`.cursor/mcp.json`):
 | Tool | What It Does |
 |---|---|
 | `homelab_journalLogs` | Query systemd journal with unit, priority, and time filters |
-| `homelab_logSearch` | Search across container logs with grep patterns |
+| `homelab_logSearch` | Search container logs, including stopped ones, with an extended regex |
 
 **Notifications** (2)
 

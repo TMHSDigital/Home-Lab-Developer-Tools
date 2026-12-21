@@ -10,6 +10,8 @@ interface Behavior {
   stdout?: string[];
   stderr?: string[];
   exitCode?: number | null;
+  /** Emit "close" with exactly these arguments instead of (exitCode, signal). */
+  closeArgs?: unknown[];
   signal?: string | null;
   hang?: boolean;
 }
@@ -58,7 +60,8 @@ vi.mock("ssh2", async () => {
       queueMicrotask(() => {
         for (const chunk of b.stdout ?? []) stream.emit("data", Buffer.from(chunk));
         for (const chunk of b.stderr ?? []) stream.stderr.emit("data", Buffer.from(chunk));
-        stream.emit("close", b.exitCode === undefined ? 0 : b.exitCode, b.signal ?? null);
+        if (b.closeArgs) stream.emit("close", ...b.closeArgs);
+        else stream.emit("close", b.exitCode === undefined ? 0 : b.exitCode, b.signal ?? null);
       });
     }
     end() {
@@ -129,6 +132,17 @@ describe("execSSH with a mocked SSH client", () => {
     expect(err.message).toContain("terminated by signal KILL");
     expect(err.message).toContain("partial");
   });
+
+  it.each([[[]], [[null]], [[undefined, null]]])(
+    "rejects a channel that closes without an exit status (close args %j)",
+    async (closeArgs) => {
+      state.behavior = { stdout: ["half a backup"], closeArgs };
+      const err = await execSSH("restic backup /").catch((e) => e);
+      expect(err).toBeInstanceOf(CommandFailedError);
+      expect(err.message).toContain("half a backup");
+      expect(err.message).toContain("Connection closed before the remote command reported an exit status");
+    },
+  );
 
   it.each([undefined, [" \n"]])("keeps merged stdout when stderr is %j", async (stderr) => {
     state.behavior = { stdout: ["invalid compose", " file\n"], stderr, exitCode: 1 };

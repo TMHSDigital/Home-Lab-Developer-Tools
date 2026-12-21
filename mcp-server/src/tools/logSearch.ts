@@ -10,7 +10,7 @@ const inputSchema = {
   pattern: z
     .string()
     .min(1)
-    .describe("Grep pattern to search for in container logs"),
+    .describe("Case-insensitive extended regex (grep -E) to search for, e.g. \"OOM|killed|fatal\""),
   service: z
     .string()
     .optional()
@@ -34,7 +34,7 @@ export function register(server: McpServer): void {
   server.registerTool(
     "homelab_logSearch",
     {
-      description: "Search across Docker container logs with grep patterns",
+      description: "Search Docker container logs, including stopped containers, with a case-insensitive extended regex (grep -E)",
       inputSchema,
       annotations: READ_ONLY,
     },
@@ -56,8 +56,8 @@ export function register(server: McpServer): void {
           ? `docker inspect --type container -f . ${svc} >/dev/null 2>&1 || { printf 'No such container: %s\\n' ${svc} >&2; exit 1; }; `
           : "";
         const cmd = args.service
-          ? `${exists}${pat}; docker logs ${since} ${svc} 2>&1 | grep -i -e "$pat" | tail -${args.lines}`
-          : `${pat}; docker ps --format '{{.Names}}' | while read name; do matches=$(docker logs ${since} "$name" 2>&1 | grep -i -e "$pat" | tail -${args.lines}); if [ -n "$matches" ]; then echo "=== $name ==="; echo "$matches"; echo; fi; done`;
+          ? `${exists}${pat}; docker logs ${since} ${svc} 2>&1 | grep -iE -e "$pat" | tail -${args.lines}`
+          : `${pat}; docker ps -a --format '{{.Names}}' | while read name; do matches=$(docker logs ${since} "$name" 2>&1 | grep -iE -e "$pat" | tail -${args.lines}); if [ -n "$matches" ]; then echo "=== $name ==="; echo "$matches"; echo; fi; done`;
         const output = await execSSH(cmd, args.node, { timeoutMs: TIMEOUTS.medium });
         return {
           content: [{

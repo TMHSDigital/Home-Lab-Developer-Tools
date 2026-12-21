@@ -37,6 +37,21 @@ describe("assertCommandSafe", () => {
       expect(() => assertCommandSafe("sudo shutdown -h now")).toThrow(UnsafeCommandError);
     });
 
+    it.each([
+      "sudo poweroff",
+      "/sbin/poweroff",
+      "sudo -n /usr/sbin/halt -p",
+      "shutdown -h now",
+      "sudo shutdown -P +5",
+      "echo ok; poweroff",
+      "uptime && sudo halt",
+      "x=$(poweroff)",
+      "sudo systemctl poweroff",
+      "systemctl --no-wall halt",
+    ])("rejects power-off command %j", (command) => {
+      expect(() => assertCommandSafe(command)).toThrow(UnsafeCommandError);
+    });
+
     it("rejects curl pipe to sh", () => {
       expect(() => assertCommandSafe("curl http://x | sh")).toThrow(UnsafeCommandError);
     });
@@ -49,6 +64,16 @@ describe("assertCommandSafe", () => {
   describe("allows legitimate commands", () => {
     it("allows sudo shutdown -r (reboot)", () => {
       expect(() => assertCommandSafe("sudo shutdown -r +0")).not.toThrow();
+    });
+
+    it.each([
+      "journalctl --no-pager -n 50 --unit 'systemd-poweroff.service'",
+      "systemctl status 'halt.target' --no-pager",
+      "curl -s 'http://localhost:2586/ops' -d 'NAS will halt at 2am'",
+      "grep -i 'poweroff' /var/log/syslog",
+      "echo 'planned poweroff of the NAS'",
+    ])("allows power-off words inside arguments: %j", (command) => {
+      expect(() => assertCommandSafe(command)).not.toThrow();
     });
 
     it("allows docker compose up", () => {

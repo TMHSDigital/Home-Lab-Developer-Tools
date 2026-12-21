@@ -129,7 +129,7 @@ All tools connect to the Pi (or any registered node) via SSH. All tools except `
 | `homelab_openPorts` | Scan listening TCP ports and map to processes |
 | `homelab_containerScan` | Scan container images for vulnerabilities via Trivy |
 | `homelab_journalLogs` | Query systemd journal with unit, priority, and time filters |
-| `homelab_logSearch` | Search across container logs with grep patterns |
+| `homelab_logSearch` | Search container logs, including stopped ones, with an extended regex |
 | `homelab_ntfySend` | Send a push notification via Ntfy |
 | `homelab_ntfyTopics` | List Ntfy topics and recent messages |
 | `homelab_aptUpgradable` | List upgradable packages with version details |

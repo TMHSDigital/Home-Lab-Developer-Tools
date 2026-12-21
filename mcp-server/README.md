@@ -46,7 +46,7 @@ MCP (Model Context Protocol) server for home lab operations. Connects to a Raspb
 | Security | `homelab_openPorts` | Scan listening TCP ports and map to processes |
 | Security | `homelab_containerScan` | Scan container images for vulnerabilities via Trivy |
 | Logs | `homelab_journalLogs` | Query systemd journal with unit, priority, time filters |
-| Logs | `homelab_logSearch` | Search across container logs with grep patterns |
+| Logs | `homelab_logSearch` | Search container logs, including stopped ones, with an extended regex |
 | Notifications | `homelab_ntfySend` | Send a push notification via Ntfy |
 | Notifications | `homelab_ntfyTopics` | List Ntfy topics and recent messages |
 | OS | `homelab_aptUpgradable` | List upgradable packages with version details |
