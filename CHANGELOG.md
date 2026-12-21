@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Skills no longer send the agent to `homelab_networkInfo` for ports, firewall state or routing it never returns: network-configuration, security-hardening, ssh-management and troubleshooting use `homelab_openPorts` and `homelab_ufwStatus`, the networkInfo description says what it returns, the Docker iptables setting is correct, and the network stack layout matches docker-compose-stacks (#198).
+- Backup skills and the backup-coverage rule describe what `homelab_backupStatus` returns, restore with `homelab_backupRestore` and stop Vaultwarden's real stack (`compose.apps.yml`), and use MCP parameters instead of CLI flags (#200).
 - README and ROADMAP roadmap tables, highlights and counts now run through v0.29.0 and 58 tools (#225).
 - The docs site's Cursor config example uses `raspberrypi.local` and `~/.ssh/id_ed25519`, matching the README (#227).
 - Docs drift: multi-node skill describes the `node` parameter and invalid `HOMELAB_NODES` correctly, pi-system-management shows the piReboot confirm preview, AGENTS.md lists `release.yml` and `drift-check.yml` and the required `tools:` key, and the README marks `homelab_nodeExec` as confirm-gated (#214).

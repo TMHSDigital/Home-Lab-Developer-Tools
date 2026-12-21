@@ -18,7 +18,7 @@ export function register(server: McpServer): void {
   server.registerTool(
     "homelab_networkInfo",
     {
-      description: "Get network info from the Pi: IP addresses, interfaces, DNS, and Tailscale status",
+      description: "Get network info from the Pi: IPv4 addresses, default route, DNS servers, and Tailscale status. For listening ports use homelab_openPorts; for firewall rules use homelab_ufwStatus",
       inputSchema: { ...nodeParam },
       annotations: READ_ONLY,
     },

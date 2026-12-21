@@ -7,6 +7,8 @@ tools:
   - homelab_backupList
   - homelab_backupDiff
   - homelab_backupCheck
+  - homelab_backupRestore
+  - homelab_volumeBackup
   - homelab_journalLogs
 standards-version: 1.10.0
 ---
@@ -43,9 +45,11 @@ Optional:
 ## Workflow
 
 1. **Verify connectivity** -- call `homelab_sshTest`.
-2. **Check backup status** -- call `homelab_backupStatus` to retrieve the last
-   backup timestamp, snapshot count, repository size, and any errors from the
-   most recent run.
+2. **Check backup status** -- call `homelab_backupStatus` for an OK/STALE verdict
+   on the newest snapshot's age and the latest snapshots. It does not report
+   repository size, total snapshot count or errors from the last run: use
+   `homelab_backupList` for the full snapshot list and `homelab_journalLogs` on the
+   backup service unit for run errors.
 3. **Branch based on task:**
 
    **Setting up a new backup:**
@@ -74,10 +78,11 @@ Optional:
    - Verify the new snapshot appears in `homelab_backupStatus`
 
    **Restoring data:**
-   - List available snapshots and identify the target snapshot ID
-   - Stop the affected containers via `homelab_composeDown` (with `confirm: true`)
-     to avoid file conflicts
-   - Restore with `restic restore <snapshot-id> --target <path>`
+   - List available snapshots with `homelab_backupList` and identify the target snapshot ID
+   - Stop the affected stack via `homelab_composeDown` with `stacks` set to its
+     compose file (with `confirm: true`) so the service is not writing during the restore
+   - Restore with `homelab_backupRestore` (`snapshot`, `target`, optional `include`;
+     call with `confirm: false` first to preview the command, then `confirm: true`)
    - Restart the service and verify functionality
    - Call `homelab_serviceHealth` to confirm the service is healthy
 
@@ -121,18 +126,18 @@ Retention policy defaults:
 2. Call `homelab_backupStatus`
 
 **Response:**
-> Last backup completed 6 hours ago at 03:02 AM. 47 snapshots in the
-> repository, 12.3 GB total. No errors on last run. Next scheduled
-> backup at 03:00 AM tomorrow.
+> OK: the newest snapshot is 6 hours old (03:02 AM). The latest snapshots
+> are listed below. For the next scheduled run, I can check the backup timer
+> with `homelab_systemdServices`.
 
 **User:** "Restore Vaultwarden from yesterday's backup"
 
 **Assistant actions:**
-1. Call `homelab_backupStatus` to list recent snapshots
+1. Call `homelab_backupList` to list recent snapshots
 2. Identify yesterday's snapshot ID
-3. Call `homelab_composeDown` for the security stack to stop Vaultwarden
-4. Guide user through the restore command
-5. Call `homelab_composeUp` for the security stack
+3. Call `homelab_composeDown` with `stacks: ["compose.apps.yml"]` (Vaultwarden's stack) and `confirm: true`
+4. Call `homelab_backupRestore` with that `snapshot`, `target: "/"` and `include: "/var/lib/docker/volumes/vaultwarden_data/_data"`, first with `confirm: false` to preview, then `confirm: true`
+5. Call `homelab_composeUp` with `stacks: ["compose.apps.yml"]` and `confirm: true`
 6. Call `homelab_serviceHealth` for Vaultwarden
 
 **Response:**
@@ -148,6 +153,9 @@ Retention policy defaults:
 | `homelab_backupStatus`   | OK/STALE verdict and the latest snapshots       |
 | `homelab_backupCheck`    | Verify repository integrity with restic check  |
 | `homelab_backupRun`      | Trigger an immediate backup                    |
+| `homelab_backupList`     | List snapshots by path, tag or host            |
+| `homelab_backupRestore`  | Restore files from a snapshot                  |
+| `homelab_volumeBackup`   | Back up one Docker volume (one-shot)           |
 | `homelab_journalLogs`    | Review backup service and timer runs and errors |
 | `homelab_composeDown`    | Stop services before restore operations        |
 | `homelab_composeUp`      | Restart services after restore                 |
