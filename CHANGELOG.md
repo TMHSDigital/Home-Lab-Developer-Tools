@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.29.1] - 2026-12-21
+
 ### Changed
 
 - Handler tests share an SSH mock that preserves real node configuration, timeouts and error formatting, resets replies between tests, and covers every registered tool. Removed the unused `checkSSHAvailable` wrapper.
