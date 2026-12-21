@@ -394,14 +394,14 @@ export async function execSSH(
           err.message.includes("authentication") ||
           err.message.includes("All configured authentication methods failed")
         ) {
-          reject(new SSHAuthError());
+          reject(new SSHAuthError(undefined, node, `${username}@${host}`));
         } else if (
           err.message.includes("ECONNREFUSED") ||
           err.message.includes("ENOTFOUND") ||
           err.message.includes("ETIMEDOUT") ||
           err.level === "client-timeout"
         ) {
-          reject(new SSHConnectionError(host));
+          reject(new SSHConnectionError(`${username}@${host}`, node));
         } else {
           reject(new SSHError(err.message));
         }
@@ -458,9 +458,11 @@ export function errorResponse(error: unknown): {
 
 function getErrorSuggestion(error: SSHError): string | null {
   if (error instanceof SSHConnectionError) {
+    if (error.node && error.node !== "default") return `Check the host and port in the "${error.node}" entry in HOMELAB_NODES.`;
     return "Check that the Pi is powered on and reachable. Verify HOMELAB_PI_HOST is correct.";
   }
   if (error instanceof SSHAuthError) {
+    if (error.node && error.node !== "default") return `Check user and keyPath in the "${error.node}" entry in HOMELAB_NODES.`;
     return "Verify HOMELAB_PI_KEY_PATH points to a valid private key and HOMELAB_PI_USER is correct.";
   }
   if (error instanceof SSHTimeoutError) {

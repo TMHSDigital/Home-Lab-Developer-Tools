@@ -9,17 +9,17 @@ export class SSHError extends Error {
 }
 
 export class SSHConnectionError extends SSHError {
-  constructor(host: string) {
+  constructor(host: string, public readonly node?: string) {
     super(`Cannot connect to ${host}. Verify the host is reachable and SSH is running.`);
     this.name = "SSHConnectionError";
   }
 }
 
 export class SSHAuthError extends SSHError {
-  constructor(message?: string) {
+  constructor(message?: string, public readonly node?: string, userHost?: string) {
     super(
-      message ??
-        "SSH authentication failed. Check your key path (HOMELAB_PI_KEY_PATH) and username (HOMELAB_PI_USER).",
+      message ?? (userHost ? `SSH authentication failed for ${userHost}.` :
+        "SSH authentication failed. Check your key path (HOMELAB_PI_KEY_PATH) and username (HOMELAB_PI_USER)."),
     );
     this.name = "SSHAuthError";
   }
