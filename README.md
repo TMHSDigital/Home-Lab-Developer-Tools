@@ -28,7 +28,7 @@
 </p>
 
 <p align="center">
-  <strong>22 skills &nbsp;&bull;&nbsp; 11 rules &nbsp;&bull;&nbsp; 61 MCP tools</strong>
+  <strong>22 skills &nbsp;&bull;&nbsp; 11 rules &nbsp;&bull;&nbsp; 62 MCP tools</strong>
 </p>
 
 ---
@@ -42,7 +42,7 @@ This project works with any AI coding tool that supports skills, rules, or MCP:
 | **CLAUDE.md** context | Yes | Yes | Yes | - |
 | **22 Skills** (SKILL.md) | Yes | Yes | Yes | - |
 | **11 Rules** (.mdc) | Yes | Via CLAUDE.md | Yes | - |
-| **61 MCP tools** | Yes | Yes | Yes | Yes |
+| **62 MCP tools** | Yes | Yes | Yes | Yes |
 
 > **Claude Code** reads `CLAUDE.md` automatically and can reference skills. The MCP server works with any client that supports the MCP stdio transport.
 
@@ -130,7 +130,7 @@ The MCP server gives your AI assistant live access to your Raspberry Pi via SSH.
 
 <p align="center">
   <img src="https://img.shields.io/badge/transport-stdio-blue" alt="transport">
-  <img src="https://img.shields.io/badge/tools-61-green" alt="tools">
+  <img src="https://img.shields.io/badge/tools-62-green" alt="tools">
   <img src="https://img.shields.io/badge/runtime-Node%20%E2%89%A5%2022.12-yellow" alt="runtime">
   <img src="https://img.shields.io/badge/connection-SSH-orange" alt="connection">
 </p>
@@ -155,7 +155,7 @@ Add to your Cursor MCP config (`.cursor/mcp.json`):
 ```
 
 <details>
-<summary><strong>61 MCP Tools</strong> - full tool reference</summary>
+<summary><strong>62 MCP Tools</strong> - full tool reference</summary>
 
 &nbsp;
 
@@ -178,14 +178,15 @@ Add to your Cursor MCP config (`.cursor/mcp.json`):
 | `homelab_containerInspect` | Why a container is down or restarting: exit code, OOMKilled, restarts, health log, limits, usage |
 | `homelab_dockerPrune` | Reclaim space from dangling or unused images, stopped containers, build cache, networks; never volumes (requires confirm=true) |
 
-**Compose** (4)
+**Compose** (5)
 
 | Tool | What It Does |
 |---|---|
-| `homelab_composeUp` | Start compose stacks (all or specific) (requires confirm=true) |
+| `homelab_composeUp` | Start compose stacks or recreate single services (requires confirm=true) |
 | `homelab_composeDown` | Stop compose stacks (requires confirm=true) |
-| `homelab_composePull` | Pull latest images |
+| `homelab_composePull` | Pull latest images for stacks or single services and report which images changed |
 | `homelab_composePs` | List running compose containers |
+| `homelab_composeConfig` | Audit the deployed compose config per service (env values hidden) with rule findings |
 
 **Monitoring** (8)
 
@@ -427,7 +428,7 @@ Any client supporting MCP stdio transport can use the Home Lab MCP server. Point
 | v0.24.0 | systemd unit control | +1 | -- | -- | 55 |
 | v0.28.0 | AdGuard DNS rewrites | +2 | -- | -- | 57 |
 | v0.29.0 | Grafana dashboard import | +1 | -- | -- | 58 |
-| **v0.32.0** | **Container inspect, Docker prune, backup retention** | **+3** | **--** | **--** | **61** |
+| **v0.32.0** | **Container inspect, Docker prune, backup retention, compose config audit** | **+4** | **--** | **--** | **62** |
 | v1.0.0 | Stable Release (planned) | -- | -- | -- | -- |
 
 See [ROADMAP.md](ROADMAP.md) for detailed per-version tool, skill, and rule breakdowns.

@@ -6,6 +6,7 @@ tools:
   - homelab_composeDown
   - homelab_composePull
   - homelab_composePs
+  - homelab_composeConfig
 standards-version: 1.10.0
 ---
 
@@ -52,9 +53,15 @@ Optional:
      (stops and removes only that stack's services; base services keep running.
      `removeVolumes: true` is only accepted without `stacks` and deletes named
      volumes -- only with explicit user approval)
-   - **Update:** `homelab_composePull` with `stacks`, then `homelab_composeUp`
-     with the same `stacks` and `confirm: true`. Compose recreates containers
-     whose image changed; there is no force-recreate option.
+   - **Update:** `homelab_composePull` with `services` (or `stacks`); its
+     output lists which images changed and their old and new versions. Only if
+     something changed, call `homelab_composeUp` with the same `services` and
+     `confirm: true`. Compose recreates containers whose image changed; there
+     is no force-recreate option. Never claim a version change the pull did
+     not report.
+   - **Audit or pre-flight:** `homelab_composeConfig` shows the deployed config
+     per service (environment values hidden) with rule findings, and returns
+     compose's error message if the config does not parse.
    - **Restart a single container:** `homelab_serviceRestart` with the container
      name and `confirm: true`
 5. **Verify the result** -- call `homelab_composePs` again to confirm the desired
@@ -94,14 +101,15 @@ Service-to-file mapping (quick reference):
 
 **Assistant actions:**
 1. Call `homelab_sshTest`
-2. Call `homelab_composePull` with `stacks: ["compose.monitoring.yml"]`
-3. Call `homelab_composeUp` with `stacks: ["compose.monitoring.yml"]` and `confirm: true`
+2. Call `homelab_composePull` with `services: ["grafana"]`; it reports
+   `grafana/grafana:latest: 11.3.0 (...) -> 11.4.1 (...)`
+3. Call `homelab_composeUp` with `services: ["grafana"]` and `confirm: true`
+   (only Grafana is recreated; Prometheus and the rest keep running)
 4. Call `homelab_composePs`
 
 **Response:**
-> Pulled latest images for the monitoring stack. Grafana was updated from
-> 11.3.0 to 11.4.1. All 4 containers in the monitoring stack are running
-> and healthy.
+> Pulled the latest Grafana image: 11.3.0 to 11.4.1, as reported by the pull.
+> Grafana was recreated and is running; no other container was touched.
 
 **User:** "Bring down the tools stack"
 
@@ -118,10 +126,11 @@ Service-to-file mapping (quick reference):
 | Tool                    | Purpose                                          |
 |--------------------------|--------------------------------------------------|
 | `homelab_sshTest`        | Validate SSH before compose operations           |
-| `homelab_composeUp`      | Start or recreate containers (`stacks`, `confirm`) |
+| `homelab_composeUp`      | Start or recreate containers (`stacks` or `services`, `confirm`) |
 | `homelab_composeDown`    | Stop and remove containers (`stacks`, `removeVolumes`, `confirm`) |
-| `homelab_composePull`    | Pull latest images (`stacks`)                    |
+| `homelab_composePull`    | Pull latest images (`stacks` or `services`); reports image changes |
 | `homelab_composePs`      | List container status across all compose files   |
+| `homelab_composeConfig`  | Deployed config per service with rule findings (env values hidden) |
 | `homelab_serviceRestart` | Restart an individual container by name          |
 | `homelab_serviceHealth`  | Check health status of containers                |
 | `homelab_serviceLogs`    | Retrieve recent logs for a container             |

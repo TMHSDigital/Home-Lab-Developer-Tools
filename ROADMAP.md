@@ -23,7 +23,7 @@
 | v0.24.0 | systemd unit control | +1 | -- | -- | 55 |
 | v0.28.0 | AdGuard DNS rewrites | +2 | -- | -- | 57 |
 | v0.29.0 | Grafana dashboard import | +1 | -- | -- | 58 |
-| v0.32.0 | Container inspect, Docker prune, backup retention | +3 | -- | -- | 61 |
+| v0.32.0 | Container inspect, Docker prune, backup retention, compose config audit | +4 | -- | -- | 62 |
 | v1.0.0 | Stable Release (planned) | -- | -- | -- | -- |
 
 ---
@@ -284,7 +284,7 @@ Production-ready, fully tested, fully documented.
 - [ ] No known bugs in issue tracker
 - [ ] CHANGELOG, README, CLAUDE.md, ROADMAP.md, plugin.json all version-synced
 
-**Current counts (v0.32): 61 MCP tools, 22 skills, 11 rules**
+**Current counts (v0.32): 62 MCP tools, 22 skills, 11 rules**
 
 ---
 

@@ -1,6 +1,6 @@
 # Home Lab MCP Server
 
-MCP (Model Context Protocol) server for home lab operations. Connects to a Raspberry Pi (or multiple nodes) via SSH and provides 61 tools for system management, Docker Compose stacks, service monitoring, networking, backups, disaster recovery, security auditing, log analysis, notifications, OS management, certificate lifecycle, multi-node management, and diagnostics. Every tool except `homelab_nodeList` takes a `node` parameter to target a node from `HOMELAB_NODES` (optional, except for `homelab_nodeExec` and `homelab_nodeStatus` where it is required). Read-only status tools such as `homelab_piStatus`, `homelab_serviceHealth`, `homelab_backupStatus` and `homelab_diskUsage` also accept `node: "all"` to query every node in parallel. State-changing tools require `confirm: true` and return a preview with `confirm: false`.
+MCP (Model Context Protocol) server for home lab operations. Connects to a Raspberry Pi (or multiple nodes) via SSH and provides 62 tools for system management, Docker Compose stacks, service monitoring, networking, backups, disaster recovery, security auditing, log analysis, notifications, OS management, certificate lifecycle, multi-node management, and diagnostics. Every tool except `homelab_nodeList` takes a `node` parameter to target a node from `HOMELAB_NODES` (optional, except for `homelab_nodeExec` and `homelab_nodeStatus` where it is required). Read-only status tools such as `homelab_piStatus`, `homelab_serviceHealth`, `homelab_backupStatus` and `homelab_diskUsage` also accept `node: "all"` to query every node in parallel. State-changing tools require `confirm: true` and return a preview with `confirm: false`.
 
 ## Tools
 
@@ -15,10 +15,11 @@ MCP (Model Context Protocol) server for home lab operations. Connects to a Raspb
 | Containers | `homelab_serviceRestart` | Restart a container (requires confirm=true) |
 | Containers | `homelab_containerInspect` | Explain a container's state: exit code, OOMKilled, restarts, health log, limits, usage |
 | Containers | `homelab_dockerPrune` | Prune unused images, stopped containers, build cache and networks; never volumes (requires confirm=true) |
-| Compose | `homelab_composeUp` | Start compose stacks (requires confirm=true) |
+| Compose | `homelab_composeUp` | Start compose stacks or single services (requires confirm=true) |
 | Compose | `homelab_composeDown` | Stop compose stacks (requires confirm=true) |
-| Compose | `homelab_composePull` | Pull latest images |
+| Compose | `homelab_composePull` | Pull latest images for stacks or services; reports which images changed |
 | Compose | `homelab_composePs` | List running containers |
+| Compose | `homelab_composeConfig` | Audit the deployed compose config (environment values hidden) with rule findings |
 | Network | `homelab_networkInfo` | IP addresses, DNS, Tailscale status |
 | Backup | `homelab_backupStatus` | Check latest restic snapshots |
 | Backup | `homelab_backupRun` | Trigger restic backup (requires confirm=true) |

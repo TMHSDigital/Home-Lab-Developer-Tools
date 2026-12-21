@@ -202,3 +202,135 @@ describe("prometheusQuery range", () => {
     expect(mockExecSSH).not.toHaveBeenCalled();
   });
 });
+
+import { buildServiceCommand } from "../../utils/compose.js";
+import { formatPullOutput, pullCommand, withImageChanges } from "../composePull.js";
+import { formatConfig, serviceFindings } from "../composeConfig.js";
+
+describe("compose single services", () => {
+  it("checks every name against the project's services before acting", () => {
+    const command = buildServiceCommand(["up -d $services 2>&1"], ["grafana", "grafana", "prometheus"]);
+    expect(command).toContain("known=$(docker compose $files config --services) || exit 1");
+    expect(command).toContain('services="grafana prometheus"');
+    expect(command).toContain("Unknown service: $s");
+    expect(command.endsWith("docker compose $files up -d $services 2>&1")).toBe(true);
+    expect(() => assertCommandSafe(command)).not.toThrow();
+  });
+
+  it("rejects unsafe names and an empty list", () => {
+    expect(() => buildServiceCommand(["pull $services"], ["a;reboot"])).toThrow(/Invalid service name/);
+    expect(() => buildServiceCommand(["pull $services"], [])).toThrow();
+  });
+
+  it("composePull refuses stacks and services together", () => {
+    expect(() => pullCommand({ stacks: ["compose.apps.yml"], services: ["grafana"] })).toThrow(/not both/);
+    expect(pullCommand({ services: ["grafana"] })).toContain("pull $services");
+  });
+
+  it("composeUp recreates only the named service once confirmed", async () => {
+    mockExecSSH.mockResolvedValueOnce("Recreated");
+    await invoke("composeUp", { services: ["grafana"], confirm: true });
+    expect(cmd()).toContain('services="grafana"');
+    expect(cmd()).toContain("up -d $services");
+    expect(cmd()).not.toContain("--remove-orphans");
+  });
+
+  it("composeUp refuses stacks and services together without running anything", async () => {
+    const result = await invoke("composeUp", { stacks: ["compose.apps.yml"], services: ["grafana"], confirm: true });
+    expect(result.isError).toBe(true);
+    expect(mockExecSSH).not.toHaveBeenCalled();
+  });
+});
+
+describe("composePull image changes", () => {
+  it("keeps the pull's exit status and snapshots images around it", () => {
+    const command = withImageChanges("docker compose pull 2>&1");
+    expect(command).toMatch(/^ver\(\) .*before=\$\(docker image ls .*\{ docker compose pull 2>&1; \}; rc=\$\?; after=/);
+    expect(command.endsWith("exit $rc")).toBe(true);
+    expect(() => assertCommandSafe(command)).not.toThrow();
+  });
+
+  it("reports version labels when set and short IDs otherwise", () => {
+    const text = formatPullOutput(
+      "Pulling grafana ... done\n__IMAGE_CHANGES__\n" +
+        "grafana/grafana:latest|sha256:0123456789abcdef|sha256:fedcba9876543210|11.3.0|11.4.1\n" +
+        "foo/bar:1|none|sha256:aaaaaaaaaaaaaaaa||\n",
+    );
+    expect(text).toBe(
+      "Pulling grafana ... done\n\nImage changes:\n" +
+        "  grafana/grafana:latest: 11.3.0 (0123456789ab) -> 11.4.1 (fedcba987654)\n" +
+        "  foo/bar:1: new image aaaaaaaaaaaa\n" +
+        "Run homelab_composeUp for the affected services to use them.",
+    );
+  });
+
+  it("says when nothing changed", async () => {
+    mockExecSSH.mockResolvedValueOnce("Pulling done\n__IMAGE_CHANGES__\n");
+    const result = await invoke("composePull", { services: ["grafana"] });
+    expect(result.content[0].text).toBe("Pulling done\n\nNo image changed. Nothing needs recreating.");
+  });
+});
+
+describe("composeConfig", () => {
+  const config = JSON.stringify({
+    name: "homelab",
+    services: {
+      grafana: {
+        image: "grafana/grafana:11.3.0",
+        restart: "unless-stopped",
+        ports: [{ target: 3000, published: "3000", protocol: "tcp" }],
+        volumes: [{ type: "volume", source: "grafana_data", target: "/var/lib/grafana" }],
+        environment: { GF_SECURITY_ADMIN_PASSWORD: "admin", GF_SERVER_ROOT_URL: "https://grafana.example" },
+        healthcheck: { test: ["CMD", "wget", "-q", "--spider", "localhost:3000"] },
+        deploy: { resources: { limits: { memory: "536870912" } } },
+      },
+      portainer: {
+        image: "portainer/portainer-ce",
+        privileged: true,
+        network_mode: "host",
+        ports: [{ target: 9000, published: "9000", host_ip: "127.0.0.1" }],
+        environment: { DB_PASSWORD_FILE: "/run/secrets/db" },
+      },
+    },
+  });
+
+  it("lists each service with environment keys but never values", () => {
+    const text = formatConfig(config);
+    expect(text).toContain("2 service(s); 2 with findings.");
+    expect(text).toContain("grafana\n  image: grafana/grafana:11.3.0\n  restart: unless-stopped\n  ports: 3000->3000");
+    expect(text).toContain("environment keys (values hidden): GF_SECURITY_ADMIN_PASSWORD, GF_SERVER_ROOT_URL");
+    expect(text).not.toContain("admin\n");
+    expect(text).not.toContain("https://grafana.example");
+    expect(text).toContain("limits: memory 536870912, cpus none");
+  });
+
+  it("flags what the compose rules flag", () => {
+    const text = formatConfig(config);
+    expect(text).toContain("! publishes 3000->3000 on all interfaces (exposed-ports)");
+    expect(text).toContain("! GF_SECURITY_ADMIN_PASSWORD looks weak or default (weak-credentials)");
+    expect(text).toContain("! no memory limit (resource-limits)");
+    expect(text).toContain("! runs privileged (privileged-containers)");
+    expect(text).toContain("! uses host networking (privileged-containers)");
+    expect(text).toContain("! image portainer/portainer-ce is untagged or :latest");
+    expect(text).not.toContain("DB_PASSWORD_FILE looks weak");
+    expect(text).not.toContain("127.0.0.1:9000->9000 on all interfaces");
+  });
+
+  it("filters services, can skip findings and names unknown services", () => {
+    const text = formatConfig(config, ["portainer"], false);
+    expect(text.startsWith("1 service(s).\n\nportainer")).toBe(true);
+    expect(text).not.toContain("!");
+    expect(() => formatConfig(config, ["nope"])).toThrow("Unknown service: nope. Known services: grafana, portainer");
+  });
+
+  it("does not flag a pinned digest or a tagged image with a registry port", () => {
+    expect(serviceFindings({ image: "registry.local:5000/app:1.2", healthcheck: { test: ["CMD", "true"] }, mem_limit: "1g" })).toEqual([]);
+    expect(serviceFindings({ image: "app@sha256:abc", healthcheck: { test: ["CMD", "true"] }, mem_limit: "1g" })).toEqual([]);
+  });
+
+  it("runs docker compose config as JSON", async () => {
+    mockExecSSH.mockResolvedValueOnce(config);
+    await invoke("composeConfig", {});
+    expect(cmd()).toContain("config --format json");
+  });
+});

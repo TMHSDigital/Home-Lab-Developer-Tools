@@ -6,7 +6,7 @@ Project documentation for Claude Code and AI assistants working on this reposito
 
 ## Project Overview
 
-Home Lab Developer Tools integrates home lab and Raspberry Pi workflows into AI-assisted development. It includes 22 skills, 11 rules, and a companion MCP server with 61 tools for managing Docker Compose stacks, monitoring, DNS, reverse proxy, networking, backups, disaster recovery, security auditing, logs, notifications, OS management, certificates, multi-node, diagnostics, and system administration via SSH.
+Home Lab Developer Tools integrates home lab and Raspberry Pi workflows into AI-assisted development. It includes 22 skills, 11 rules, and a companion MCP server with 62 tools for managing Docker Compose stacks, monitoring, DNS, reverse proxy, networking, backups, disaster recovery, security auditing, logs, notifications, OS management, certificates, multi-node, diagnostics, and system administration via SSH.
 
 **Works with:** Cursor (plugin), Claude Code (terminal and in-editor), and any MCP-compatible client.
 
@@ -83,7 +83,7 @@ Home-Lab-Developer-Tools/
 | resource-limits | compose*.yml | Flag containers without memory or CPU limits |
 | inventory-consistency | hosts, inventory*, .env* | Flag nodes in config missing from HOMELAB_NODES registry |
 
-## MCP Tools (61)
+## MCP Tools (62)
 
 All tools connect to the Pi (or any registered node) via SSH. All tools except `homelab_nodeList` accept a `node` parameter to target a specific node from the `HOMELAB_NODES` registry (optional everywhere except `homelab_nodeExec` and `homelab_nodeStatus`, where it is required). The read-only `homelab_nodeStatus`, `homelab_piStatus`, `homelab_serviceHealth`, `homelab_backupStatus`, `homelab_aptUpgradable`, `homelab_certList`, `homelab_diskUsage`, `homelab_ufwStatus`, `homelab_kernelInfo`, `homelab_systemdServices` and `homelab_healthCheck` also accept `node: "all"` to query every node in parallel (`forNodes`/`fanOut` in `utils/fan-out.ts`); state-changing tools stay single-node.
 
@@ -98,10 +98,11 @@ All tools connect to the Pi (or any registered node) via SSH. All tools except `
 | `homelab_serviceRestart` | Restart a container |
 | `homelab_containerInspect` | Container state, exit code, OOMKilled, restarts, health log, limits and current usage (never env vars) |
 | `homelab_dockerPrune` | Prune dangling or unused images, stopped containers, build cache and networks; never volumes (requires confirm=true) |
-| `homelab_composeUp` | Start compose stacks (all or specific) |
+| `homelab_composeUp` | Start compose stacks or single `services` |
 | `homelab_composeDown` | Stop compose stacks |
-| `homelab_composePull` | Pull latest images |
+| `homelab_composePull` | Pull latest images (stacks or `services`) and report image version changes |
 | `homelab_composePs` | List running compose containers |
+| `homelab_composeConfig` | Deployed compose config per service (env keys only) with rule findings |
 | `homelab_prometheusQuery` | Run a PromQL query; with `start` a range query summarized per series |
 | `homelab_grafanaSnapshot` | Export a Grafana dashboard configuration by UID |
 | `homelab_grafanaImport` | Import dashboard JSON and return its UID and URL (requires confirm=true) |

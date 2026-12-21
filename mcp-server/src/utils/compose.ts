@@ -143,3 +143,38 @@ export function buildStackCommand(actions: string[], stacks: string[], node?: st
     actions.map((a) => `docker compose $files ${a}`).join(" && "),
   ].join("; ");
 }
+
+/** Compose service names: letters, digits, '.', '_', '-'. */
+export const SERVICE_NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+
+/**
+ * Build a command that acts on named services of the whole project. Each
+ * name must exist in `docker compose config --services`; an unknown name
+ * fails before any action runs. Each action may use `$services`.
+ */
+export function buildServiceCommand(actions: string[], services: string[], node?: string): string {
+  if (services.length === 0) throw new Error("Give at least one service name.");
+  for (const s of services) {
+    if (!SERVICE_NAME_RE.test(s)) {
+      throw new Error(`Invalid service name "${s}". Use letters, digits, '.', '_' and '-'.`);
+    }
+  }
+  return serviceScript(actions, [...new Set(services)], node);
+}
+
+function serviceScript(actions: string[], services: string[], node?: string): string {
+  const dir = composeDir(node);
+  const configured = configuredComposeFiles(node);
+  const filesSnippet = configured
+    ? `files="${configured.map((f) => ` -f ${f}`).join("")}"`
+    : discoverySnippet(dir);
+  return [
+    `cd ${shellQuote(dir)} || exit 1`,
+    filesSnippet,
+    `known=$(docker compose $files config --services) || exit 1`,
+    `services="${services.join(" ")}"`,
+    `for s in $services; do printf '%s\\n' "$known" | grep -qxF "$s" || ` +
+      `{ echo "Unknown service: $s. Known services: $(printf '%s' "$known" | tr '\\n' ' ')" >&2; exit 1; }; done`,
+    actions.map((a) => `docker compose $files ${a}`).join(" && "),
+  ].join("; ");
+}

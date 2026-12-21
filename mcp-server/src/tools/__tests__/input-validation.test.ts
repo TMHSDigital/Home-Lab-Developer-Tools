@@ -662,6 +662,27 @@ describe("input validation schemas", () => {
     });
   });
 
+  describe("composeConfig", () => {
+    const schema = schemaOf("composeConfig");
+
+    it("defaults findings on and validates service names", () => {
+      expect(schema.parse({}).findings).toBe(true);
+      expect(schema.parse({ services: ["grafana"] }).services).toEqual(["grafana"]);
+      for (const bad of [[], [""], ["a b"], ["x;reboot"], ["-rm"]]) {
+        expect(() => schema.parse({ services: bad }), JSON.stringify(bad)).toThrow();
+      }
+    });
+  });
+
+  describe("compose services", () => {
+    it("composePull and composeUp accept valid service names only", () => {
+      expect(schemaOf("composePull").parse({ services: ["grafana", "node-exporter"] }).services).toHaveLength(2);
+      expect(() => schemaOf("composePull").parse({ services: ["$(id)"] })).toThrow();
+      expect(() => schemaOf("composeUp").parse({ services: ["a b"], confirm: true })).toThrow();
+      expect(() => schemaOf("composeUp").parse({ services: [], confirm: true })).toThrow();
+    });
+  });
+
   describe("dockerPrune", () => {
     const schema = schemaOf("dockerPrune");
 

@@ -21,6 +21,7 @@ import { register as backupStatus } from "./tools/backupStatus.js";
 import { register as certCheck } from "./tools/certCheck.js";
 import { register as certList } from "./tools/certList.js";
 import { register as certRenew } from "./tools/certRenew.js";
+import { register as composeConfig } from "./tools/composeConfig.js";
 import { register as composeDown } from "./tools/composeDown.js";
 import { register as composePs } from "./tools/composePs.js";
 import { register as composePull } from "./tools/composePull.js";
@@ -89,6 +90,7 @@ export const TOOLS: Record<string, (server: McpServer) => void> = {
   certCheck,
   certList,
   certRenew,
+  composeConfig,
   composeDown,
   composePs,
   composePull,
