@@ -277,6 +277,15 @@ describe("bounded JSON output", () => {
     expect(lines).toHaveLength(3);
   });
 
+  it("backupList reduces the snapshot list on the node and reads the reduced form", async () => {
+    mockExecSSH.mockResolvedValueOnce(JSON.stringify({ total: 4700, snapshots: [snap("zzz", "2026-12-01T00:00:00Z")] }));
+    const text = (await handlerOf(backupList)({ count: 1, tag: "it's" })).content[0].text;
+    expect(cmd()).toContain("python3 -c");
+    expect(cmd()).toContain("s[:1]");
+    expect(cmd()).toContain(String.raw`--tag 'it'\''s'`);
+    expect(text.split("\n")[0]).toBe("Showing the newest 1 of 4700 snapshots. Raise count or add filters to see more.");
+  });
+
   it("backupList defaults to 20 snapshots", async () => {
     const many = Array.from({ length: 25 }, (_, i) => snap(`s${i}`, new Date(Date.UTC(2026, 0, i + 1)).toISOString()));
     mockExecSSH.mockResolvedValueOnce(JSON.stringify(many));
@@ -946,7 +955,11 @@ describe("logSearch", () => {
       expect(() => assertCommandSafe(cmd())).not.toThrow();
       expect(cmd()).toContain(Buffer.from(args.pattern).toString("base64"));
       expect(cmd()).toContain('grep -iE -e "$pat"');
-      if (!("service" in args)) expect(cmd()).toContain("docker ps -a --format");
+      if (!("service" in args)) {
+        expect(cmd()).toContain("docker ps -a --format");
+        expect(cmd()).toContain('xargs -P "$(nproc 2>/dev/null || echo 2)"');
+        expect(cmd()).toContain('while read -r name');
+      }
     }
   });
 

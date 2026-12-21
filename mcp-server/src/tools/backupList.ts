@@ -6,7 +6,8 @@ import { nodeParam } from "../utils/node-param.js";
 import { backupRepo } from "../utils/config.js";
 import { completeJson } from "../utils/json-output.js";
 import { READ_ONLY } from "../utils/annotations.js";
-import { summarizeSnapshots } from "../utils/snapshots.js";
+import { summarizeSnapshots, boundedSnapshotsCommand } from "../utils/snapshots.js";
+import { shellQuote } from "../utils/shell.js";
 
 const inputSchema = {
   ...nodeParam,
@@ -38,16 +39,17 @@ export function register(server: McpServer): void {
       try {
         repo = backupRepo(args.node);
         const flags: string[] = [];
-        if (args.path) flags.push(`--path '${args.path}'`);
-        if (args.tag) flags.push(`--tag '${args.tag}'`);
-        if (args.host) flags.push(`--host '${args.host}'`);
+        if (args.path) flags.push(`--path ${shellQuote(args.path)}`);
+        if (args.tag) flags.push(`--tag ${shellQuote(args.tag)}`);
+        if (args.host) flags.push(`--host ${shellQuote(args.host)}`);
         const extra = flags.length > 0 ? " " + flags.join(" ") : "";
+        const count = args.count ?? 20;
         const output = await execSSH(
-          resticCommand(`snapshots${extra} --json`, args.node),
+          boundedSnapshotsCommand(resticCommand(`snapshots${extra} --json`, args.node), count),
           args.node,
         );
 
-        const text = summarizeSnapshots(completeJson(output), args.count ?? 20);
+        const text = summarizeSnapshots(completeJson(output), count);
         return { content: [{ type: "text" as const, text }] };
       } catch (error) {
         return resticErrorResponse(error, repo);

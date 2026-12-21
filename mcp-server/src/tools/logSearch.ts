@@ -15,12 +15,12 @@ const inputSchema = {
   service: z
     .string()
     .optional()
-    .describe("Container name to search. Searches all running containers if omitted"),
+    .describe("Container name to search. Searches all containers, stopped ones included, if omitted"),
   lines: z
     .number()
     .int()
     .positive()
-    .max(5000)
+    .max(1000)
     .optional()
     .default(100)
     .describe("Maximum matching lines to return (per container when searching all)"),
@@ -30,6 +30,21 @@ const inputSchema = {
     .optional()
     .default("24h"),
 };
+
+/**
+ * Search every container in parallel (one docker logs per CPU core at a
+ * time, instead of one after another), each into its own file, then print
+ * the files in container order so sections never interleave.
+ */
+export function allContainersCommand(pat: string, since: string, lines: number): string {
+  return (
+    `${pat}; export pat; d=$(mktemp -d) || exit 1; trap 'rm -rf "$d"' EXIT; ` +
+    `docker ps -a --format '{{.Names}}' > "$d/names" || exit 1; ` +
+    `xargs -P "$(nproc 2>/dev/null || echo 2)" -I{} sh -c ` +
+    `'docker logs ${since} "$1" 2>&1 | grep -iE -e "$pat" | tail -${lines} > "$2/$1.out"' _ {} "$d" < "$d/names"; ` +
+    `while read -r name; do if [ -s "$d/$name.out" ]; then echo "=== $name ==="; cat "$d/$name.out"; echo; fi; done < "$d/names"`
+  );
+}
 
 export function register(server: McpServer): void {
   server.registerTool(
@@ -58,7 +73,7 @@ export function register(server: McpServer): void {
           : "";
         const cmd = args.service
           ? `${exists}${pat}; docker logs ${since} ${svc} 2>&1 | grep -iE -e "$pat" | tail -${args.lines}`
-          : `${pat}; docker ps -a --format '{{.Names}}' | while read name; do matches=$(docker logs ${since} "$name" 2>&1 | grep -iE -e "$pat" | tail -${args.lines}); if [ -n "$matches" ]; then echo "=== $name ==="; echo "$matches"; echo; fi; done`;
+          : allContainersCommand(pat, since, args.lines);
         const output = await execSSH(cmd, args.node, { timeoutMs: TIMEOUTS.medium });
         return {
           content: [{

@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `homelab_backupList` reduces the snapshot list on the node (newest `count` with the summary fields, via python3 when present), so a repository with thousands of snapshots no longer overflows `HOMELAB_MAX_OUTPUT_BYTES`; the header still reports the total. Its `path`, `tag` and `host` filters are now shell-quoted (#191).
+- `homelab_logSearch` over all containers searches them in parallel (one per CPU core) and prints each container's matches as one section in container order. The log-analysis skill explains `max-size` log rotation (#208).
+
+### Changed
+
+- `lines` on `homelab_serviceLogs`, `homelab_journalLogs` and `homelab_logSearch` is capped at 1000 (was 5000), so one call stays within a client's context (part of #190).
+
 ## [0.31.0] - 2026-12-21
 
 ### Added
