@@ -26,6 +26,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - README and ROADMAP roadmap tables, highlights and counts now run through v0.29.0 and 58 tools (#225).
 - The docs site's Cursor config example uses `raspberrypi.local` and `~/.ssh/id_ed25519`, matching the README (#227).
 - Docs drift: multi-node skill describes the `node` parameter and invalid `HOMELAB_NODES` correctly, pi-system-management shows the piReboot confirm preview, AGENTS.md lists `release.yml` and `drift-check.yml` and the required `tools:` key, and the README marks `homelab_nodeExec` as confirm-gated (#214).
+
+## [0.29.2] - 2026-12-21
+
+### Fixed
+
 - A devDependency or lockfile-only change on main no longer publishes a release; a runtime dependency change still does (#212).
 - SSH connection and authentication errors name the failing `user@host`, and for a `HOMELAB_NODES` node point at that node's entry instead of the `HOMELAB_PI_*` settings (#207).
 - `homelab_aptHistory` prefixes each entry with its transaction's `Start-Date` and includes `Purge`, `Downgrade` and `Reinstall` operations (#222).
