@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Skip releases for development dependency and lockfile-only changes.
 - Identify registry nodes in SSH error suggestions (#207).
 - Include transaction dates and additional apt operations (#222).
 - Validate skill tool references in structure tests (#211).
