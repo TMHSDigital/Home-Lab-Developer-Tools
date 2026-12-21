@@ -19,6 +19,8 @@ jobs:
         with:
           days-before-stale: 30
           days-before-close: 14
+          days-before-pr-stale: -1
+          days-before-pr-close: -1
           stale-issue-label: stale
           stale-pr-label: stale
           stale-issue-message: >
@@ -29,5 +31,3 @@ jobs:
             This pull request has been automatically marked as stale because
             it has not had recent activity. It will be closed in 14 days if
             no further activity occurs.
-          exempt-issue-labels: "pinned,security,roadmap"
-          exempt-pr-labels: "pinned,security"
