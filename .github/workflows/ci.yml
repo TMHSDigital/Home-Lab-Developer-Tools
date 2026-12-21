@@ -4,12 +4,8 @@ name: MCP Server CI
 on:
   push:
     branches: [main]
-    paths:
-      - "mcp-server/**"
   pull_request:
     branches: [main]
-    paths:
-      - "mcp-server/**"
 
 permissions:
   contents: read
