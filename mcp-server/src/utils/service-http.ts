@@ -5,6 +5,7 @@
  */
 import { execSSH, errorResponse, nodeSetting } from "./ssh-api.js";
 import { CommandFailedError } from "./errors.js";
+import { shellQuote } from "./shell.js";
 
 /**
  * Percent-encode a URL query value for a single-quoted curl URL.
@@ -102,9 +103,7 @@ export function grafanaAuth(node?: string): string {
   return `-u 'admin:admin'`;
 }
 
-export function shellQuote(value: string): string {
-  return `'${value.replace(/'/g, "'\\''")}'`;
-}
+export { shellQuote } from "./shell.js";
 
 /** Exit status of the NPM script when the login response has no token. */
 export const NPM_NO_TOKEN_EXIT = 65;

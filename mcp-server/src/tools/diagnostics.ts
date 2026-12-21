@@ -2,11 +2,12 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { execSSH, errorResponse } from "../utils/ssh-api.js";
 import { nodeParam } from "../utils/node-param.js";
 import { READ_ONLY } from "../utils/annotations.js";
+import { sectionScript, type Section } from "../utils/section-script.js";
 
 const inputSchema = { ...nodeParam };
 
 /** Sections collected in a single SSH round trip. Commands are constants. */
-const SECTIONS: Array<[label: string, command: string]> = [
+const SECTIONS: Section[] = [
   ["OS", "head -5 /etc/os-release"],
   ["Kernel", "uname -a"],
   ["Docker", "docker --version"],
@@ -19,18 +20,12 @@ const SECTIONS: Array<[label: string, command: string]> = [
 ];
 
 /**
- * Build one remote script that prints every section. A failing section
- * prints "(unavailable: <first error line>)" without aborting the rest.
+ * One remote script that prints every section, like the other status tools:
+ * a failing section prints its output plus "(failed with exit status N)"
+ * without aborting the rest.
  */
 export function buildDiagnosticsScript(): string {
-  const parts = SECTIONS.map(
-    ([label, cmd]) =>
-      `echo '=== ${label} ==='; ` +
-      `if ! out=$( { ${cmd}; } 2>&1 ); then ` +
-      `echo "(unavailable: $(printf '%s' "$out" | head -1))"; ` +
-      `else printf '%s\\n' "$out"; fi; echo`,
-  );
-  return parts.join("; ") + "; true";
+  return sectionScript(SECTIONS);
 }
 
 export function register(server: McpServer): void {

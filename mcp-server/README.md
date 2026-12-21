@@ -52,7 +52,7 @@ MCP (Model Context Protocol) server for home lab operations. Connects to a Raspb
 | OS | `homelab_aptUpgradable` | List upgradable packages with version details |
 | OS | `homelab_aptHistory` | Show dated apt history: install, upgrade, remove, purge, downgrade, reinstall |
 | OS | `homelab_kernelInfo` | Kernel version, reboot-required flag, installed kernels, boot parameters, loaded modules |
-| OS | `homelab_systemdServices` | List systemd units or get status of a specific unit |
+| OS | `homelab_systemdServices` | List systemd units (all, failed or running), timer schedules, or one unit's status |
 | OS | `homelab_systemdControl` | Start, stop, restart, reload, enable or disable a systemd unit (requires confirm=true) |
 | Certificates | `homelab_certCheck` | Check SSL certificate expiry, issuer, and fingerprint |
 | Certificates | `homelab_certRenew` | Trigger Let's Encrypt certificate renewal (requires confirm=true) |

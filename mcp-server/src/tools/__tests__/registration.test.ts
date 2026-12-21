@@ -199,6 +199,7 @@ describe("tool input schemas", () => {
       "homelab_nodeStatus",
       "homelab_piStatus",
       "homelab_serviceHealth",
+      "homelab_systemdServices",
       "homelab_ufwStatus",
     ];
     const offersAll = registered
@@ -226,6 +227,28 @@ describe("tool input schemas", () => {
         continue;
       }
       expect((r.shape.node as z.ZodType).safeParse(undefined).success, r.name).toBe(true);
+    }
+  });
+});
+
+describe("shared helpers", () => {
+  const sources = readdirSync(toolsDir)
+    .filter((f) => f.endsWith(".ts"))
+    .map((f) => [f, readFileSync(join(toolsDir, f), "utf8")] as const);
+  const utilsDir = join(toolsDir, "../utils");
+  const utilSources = readdirSync(utilsDir)
+    .filter((f) => f.endsWith(".ts") && f !== "shell.ts")
+    .map((f) => [`utils/${f}`, readFileSync(join(utilsDir, f), "utf8")] as const);
+
+  it("quotes shell values only through utils/shell.ts", () => {
+    for (const [file, source] of [...sources, ...utilSources]) {
+      expect(source, file).not.toMatch(/replace\(\/'\/g/);
+    }
+  });
+
+  it("never imports one tool module from another", () => {
+    for (const [file, source] of sources) {
+      expect(source, file).not.toMatch(/from "\.\/[^"]+\.js"/);
     }
   });
 });

@@ -1,6 +1,7 @@
 import { errorResponse, nodeSetting } from "./ssh-api.js";
 import { CommandFailedError } from "./errors.js";
 import { backupRepo } from "./config.js";
+import { shellQuote } from "./shell.js";
 
 const MISSING_REPO = /does not exist|unable to open config file|Is there a repository at the following location/i;
 const PASSWORD_PROBLEM = /empty password|password is not allowed|Resolving password failed|reading repository password|wrong password/i;
@@ -10,9 +11,7 @@ export const DEFAULT_RESTIC_ENV_FILE = "/etc/restic-env";
 
 const PATH_RE = /^\/[A-Za-z0-9._\/-]+$/;
 
-function quote(value: string): string {
-  return `'${value.replace(/'/g, "'\\''")}'`;
-}
+const quote = shellQuote;
 
 function pathSetting(node: string | undefined, key: string, fallback?: string): string | null {
   const raw = nodeSetting(node, key);

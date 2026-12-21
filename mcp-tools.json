@@ -10,7 +10,7 @@
   {"name": "homelab_piReboot", "description": "Safely reboot the Raspberry Pi (requires confirm=true)", "category": "Raspberry Pi"},
   {"name": "homelab_diskUsage", "description": "Get detailed disk usage breakdown", "category": "System & Security"},
   {"name": "homelab_kernelInfo", "description": "Kernel version, reboot-required flag, installed kernels, boot parameters, loaded modules", "category": "System & Security"},
-  {"name": "homelab_systemdServices", "description": "List systemd units or get status of a specific unit", "category": "System & Security"},
+  {"name": "homelab_systemdServices", "description": "List systemd units (all, failed or running), timer schedules, or one unit's status", "category": "System & Security"},
   {"name": "homelab_systemdControl", "description": "Start, stop, restart, reload, enable or disable a systemd unit (requires confirm=true)", "category": "System & Security"},
   {"name": "homelab_aptUpdate", "description": "Run apt update and list upgradable packages (upgrade requires confirm=true)", "category": "System & Security"},
   {"name": "homelab_aptUpgradable", "description": "List upgradable packages with versions", "category": "System & Security"},

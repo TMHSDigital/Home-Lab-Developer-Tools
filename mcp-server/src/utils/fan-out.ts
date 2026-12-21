@@ -18,8 +18,16 @@ export const nodeOrAllParam = {
 
 type TextResult = { content: { type: "text"; text: string }[]; isError?: boolean };
 
+/**
+ * A node's section keeps the error's first line and drops the rest (the
+ * Command: line repeats the whole remote script), but keeps a Suggestion:
+ * line, which says which setting or entry to fix for that node.
+ */
 function message(error: unknown): string {
-  return error instanceof Error ? error.message.split("\n")[0] : String(error);
+  if (!(error instanceof Error)) return String(error);
+  const [first, ...rest] = error.message.split("\n");
+  const suggestion = rest.find((line) => line.startsWith("Suggestion: "));
+  return suggestion ? `${first}\n${suggestion}` : first;
 }
 
 /**

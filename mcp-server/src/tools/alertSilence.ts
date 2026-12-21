@@ -4,7 +4,7 @@ import { execSSH } from "../utils/ssh-api.js";
 import { nodeParam } from "../utils/node-param.js";
 import { confirmParam, confirmCancelled } from "../utils/confirm-param.js";
 import { SERVICES, servicePort, curlErrorResponse } from "../utils/service-http.js";
-import { shellQuote } from "./adguardFilterToggle.js";
+import { shellQuote } from "../utils/shell.js";
 import { destructive } from "../utils/annotations.js";
 
 const SERVICE = SERVICES.alertmanager;

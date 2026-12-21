@@ -1,3 +1,4 @@
+import { shellQuote } from "./shell.js";
 /**
  * Build one remote script that prints several labelled sections, each run
  * independently: a section that exits non-zero prints whatever it wrote
@@ -7,9 +8,7 @@
  */
 export type Section = [label: string, command: string];
 
-function quote(value: string): string {
-  return `'${value.replace(/'/g, "'\\''")}'`;
-}
+const quote = shellQuote;
 
 export function sectionScript(sections: Section[]): string {
   return (

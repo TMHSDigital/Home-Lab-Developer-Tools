@@ -11,10 +11,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `homelab_systemdServices` takes `state` (`failed`, `running` or `all`), lists timers with their next and last run (`systemctl list-timers`), and accepts `node: "all"`. The pre-reboot, post-reboot and fleet morning prompts ask it for failed units (#216).
 - `homelab_kernelInfo` reports whether a reboot is required (the `/var/run/reboot-required` flag and the packages that set it) and lists installed kernels next to the running release. The os-update-management skill and the `pre-reboot-checklist` prompt now use these sections instead of claiming kernelInfo compares running and installed kernels (#199).
 
 ### Changed
 
+- One shell-quoting helper (`utils/shell.ts`) replaces seven copies; no tool imports another tool's module; `homelab_diagnostics` uses the shared section runner, so a failing section prints its output and exit status like the other status tools. `homelab_ntfySend` validates the topic and quotes the title, priority and tags headers, and `homelab_systemdServices` validates unit names (#192).
+- In `node: "all"` results, a failing node's section keeps its Suggestion line (for example which `HOMELAB_NODES` entry to fix) (#210).
+- New tests: `fan-out.ts` against the real node registry (#210), and the command guard running before connecting or reading the key outside dry-run (#194).
 - Every workflow action is pinned to a full commit SHA with a version comment (#231).
 - `@types/node` is pinned to Node 22, the declared minimum, and dependency review fails on runtime dependencies outside a permissive license allow list (#213).
 

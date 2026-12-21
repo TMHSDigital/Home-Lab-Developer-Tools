@@ -1,45 +1,63 @@
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { execSSH, errorResponse } from "../utils/ssh-api.js";
-import { nodeParam } from "../utils/node-param.js";
+import { fanOut, nodeOrAllParam } from "../utils/fan-out.js";
 import { CommandFailedError } from "../utils/errors.js";
 import { READ_ONLY } from "../utils/annotations.js";
+import { shellQuote, UNIT_RE, UNIT_RE_MESSAGE } from "../utils/shell.js";
 
 const inputSchema = {
-  ...nodeParam,
+  ...nodeOrAllParam,
   unit: z
     .string()
+    .regex(UNIT_RE, UNIT_RE_MESSAGE)
     .optional()
     .describe("Specific unit name to get status for (e.g. docker.service, restic-backup.timer)"),
   type: z
     .enum(["service", "timer", "socket", "mount"])
     .optional()
-    .describe("Filter by unit type when listing. Defaults to 'service'"),
+    .describe("Filter by unit type when listing. Defaults to 'service'. 'timer' lists schedules with their next and last run"),
+  state: z
+    .enum(["failed", "running", "all"])
+    .optional()
+    .describe("When listing: only failed or running units, or all loaded units including inactive ones. Defaults to the loaded, active units"),
 };
+
+type Args = { unit?: string; type?: "service" | "timer" | "socket" | "mount"; state?: "failed" | "running" | "all" };
+
+/** The systemctl command for one call. Timers use list-timers for NEXT/LAST. */
+export function buildSystemdCommand(args: Args): string {
+  if (args.unit) return `systemctl status ${shellQuote(args.unit)} --no-pager 2>&1`;
+  const state = args.state === "all" ? " --all" : args.state ? ` --state=${args.state}` : "";
+  if (args.type === "timer") {
+    // list-timers shows active timers by default; --all adds inactive ones.
+    return `systemctl list-timers${args.state ? state : " --all"} --no-pager 2>&1`;
+  }
+  return `systemctl list-units --type=${args.type || "service"}${state} --no-pager 2>&1`;
+}
 
 export function register(server: McpServer): void {
   server.registerTool(
     "homelab_systemdServices",
     {
-      description: "List systemd units or get status of a specific unit",
+      description:
+        'List systemd units (optionally only failed or running ones), list timer schedules, or get the status of one unit. node: "all" lists every node',
       inputSchema,
       annotations: READ_ONLY,
     },
-    async (args) => {
-      try {
-        const cmd = args.unit
-          ? `systemctl status '${args.unit}' --no-pager 2>&1`
-          : `systemctl list-units --type=${args.type || "service"} --no-pager 2>&1`;
-        const output = await execSSH(cmd, args.node);
-        return { content: [{ type: "text" as const, text: output }] };
-      } catch (error) {
-        // systemctl status exits 3 for an inactive unit; its output is still
-        // a valid status read. Other failures must remain errors.
-        if (args.unit && error instanceof CommandFailedError && error.exitCode === 3) {
-          return { content: [{ type: "text" as const, text: error.message }] };
+    async (input) =>
+      fanOut(input.node, async (node) => {
+        try {
+          const output = await execSSH(buildSystemdCommand(input), node);
+          return { content: [{ type: "text" as const, text: output }] };
+        } catch (error) {
+          // systemctl status exits 3 for an inactive unit; its output is still
+          // a valid status read. Other failures must remain errors.
+          if (input.unit && error instanceof CommandFailedError && error.exitCode === 3) {
+            return { content: [{ type: "text" as const, text: error.message }] };
+          }
+          return errorResponse(error);
         }
-        return errorResponse(error);
-      }
-    },
+      }),
   );
 }

@@ -85,7 +85,7 @@ Home-Lab-Developer-Tools/
 
 ## MCP Tools (58)
 
-All tools connect to the Pi (or any registered node) via SSH. All tools except `homelab_nodeList` accept a `node` parameter to target a specific node from the `HOMELAB_NODES` registry (optional everywhere except `homelab_nodeExec` and `homelab_nodeStatus`, where it is required). The read-only `homelab_nodeStatus`, `homelab_piStatus`, `homelab_serviceHealth`, `homelab_backupStatus`, `homelab_aptUpgradable`, `homelab_certList`, `homelab_diskUsage`, `homelab_ufwStatus`, `homelab_kernelInfo` and `homelab_healthCheck` also accept `node: "all"` to query every node in parallel (`forNodes`/`fanOut` in `utils/fan-out.ts`); state-changing tools stay single-node.
+All tools connect to the Pi (or any registered node) via SSH. All tools except `homelab_nodeList` accept a `node` parameter to target a specific node from the `HOMELAB_NODES` registry (optional everywhere except `homelab_nodeExec` and `homelab_nodeStatus`, where it is required). The read-only `homelab_nodeStatus`, `homelab_piStatus`, `homelab_serviceHealth`, `homelab_backupStatus`, `homelab_aptUpgradable`, `homelab_certList`, `homelab_diskUsage`, `homelab_ufwStatus`, `homelab_kernelInfo`, `homelab_systemdServices` and `homelab_healthCheck` also accept `node: "all"` to query every node in parallel (`forNodes`/`fanOut` in `utils/fan-out.ts`); state-changing tools stay single-node.
 
 | Tool | Description |
 |------|-------------|
@@ -135,7 +135,7 @@ All tools connect to the Pi (or any registered node) via SSH. All tools except `
 | `homelab_aptUpgradable` | List upgradable packages with version details |
 | `homelab_aptHistory` | Show dated apt history: install, upgrade, remove, purge, downgrade, reinstall |
 | `homelab_kernelInfo` | Kernel version, reboot-required flag, installed kernels, boot parameters, loaded modules |
-| `homelab_systemdServices` | List systemd units or get status of a specific unit |
+| `homelab_systemdServices` | List systemd units (all, failed or running), timer schedules, or one unit's status |
 | `homelab_systemdControl` | Start, stop, restart, reload, enable or disable a systemd unit (requires confirm=true) |
 | `homelab_certCheck` | Check SSL certificate expiry, issuer, and fingerprint |
 | `homelab_certRenew` | Trigger Let's Encrypt certificate renewal |

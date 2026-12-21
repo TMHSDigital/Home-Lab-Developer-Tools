@@ -5,6 +5,7 @@ import { nodeParam } from "../utils/node-param.js";
 import { confirmParam, confirmCancelled } from "../utils/confirm-param.js";
 import { SERVICES, servicePort, adguardAuth, curlErrorResponse } from "../utils/service-http.js";
 import { destructive } from "../utils/annotations.js";
+import { shellQuote } from "../utils/shell.js";
 
 const SERVICE = SERVICES.adguard;
 
@@ -29,10 +30,6 @@ const filteringStatusSchema = z.object({
 type AdguardFilter = z.infer<typeof filterSchema>;
 type FilteringStatus = z.infer<typeof filteringStatusSchema>;
 
-/** Wrap a value in single quotes for the remote shell. */
-export function shellQuote(value: string): string {
-  return `'${value.replace(/'/g, "'\\''")}'`;
-}
 
 /** Find a filter (blocklist or allowlist) by its exact URL. */
 export function findFilter(

@@ -109,7 +109,7 @@ Backup exclusions:
 - Prometheus WAL if TSDB is being snapshotted separately
 
 Systemd timer setup:
-- Timer unit: `/etc/systemd/system/restic-backup.timer`
+- Timer unit: `/etc/systemd/system/restic-backup.timer` (call `homelab_systemdServices` with `type: "timer"` for its next and last run)
 - Service unit: `/etc/systemd/system/restic-backup.service`
 - Environment file: `/etc/restic-env` (repo URL, password)
 

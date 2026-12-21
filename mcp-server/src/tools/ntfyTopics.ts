@@ -8,8 +8,9 @@ import { READ_ONLY } from "../utils/annotations.js";
 
 const SERVICE = SERVICES.ntfy;
 
-/** Ntfy topic names: [-_A-Za-z0-9]{1,64}; several can be joined with commas. */
-export const TOPIC_LIST_RE = /^[-_A-Za-z0-9]{1,64}(,[-_A-Za-z0-9]{1,64})*$/;
+import { TOPIC_LIST_RE } from "../utils/shell.js";
+
+export { TOPIC_LIST_RE };
 
 /** Resolve the topic list from the argument or HOMELAB_NTFY_TOPICS. */
 export function resolveTopics(topic?: string, node?: string): string | null {
