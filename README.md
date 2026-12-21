@@ -196,7 +196,7 @@ Add to your Cursor MCP config (`.cursor/mcp.json`):
 | `homelab_alertList` | List alerts from Alertmanager by state |
 | `homelab_alertSilences` | List Alertmanager silences, optionally by state |
 | `homelab_alertSilence` | Create a silence for matching alerts or expire one by ID (requires confirm=true) |
-| `homelab_speedtestResults` | Get recent Speedtest Tracker results |
+| `homelab_speedtestResults` | Get recent Speedtest Tracker results (requires HOMELAB_SPEEDTEST_TOKEN with results:read) |
 
 **DNS / Proxy** (8)
 

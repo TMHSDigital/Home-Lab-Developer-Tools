@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Handler tests share an SSH mock that preserves real node configuration, timeouts and error formatting, resets replies between tests, and covers every registered tool. Removed the unused `checkSSHAvailable` wrapper.
+- `homelab_speedtestResults` has needed `HOMELAB_SPEEDTEST_TOKEN` with the `results:read` permission since 0.28.1. README.md, CLAUDE.md and mcp-tools.json now say so; set the token when upgrading from 0.28.0 or earlier (#224).
 
 ### Fixed
 

@@ -48,7 +48,7 @@
   {"name": "homelab_alertList", "description": "List alerts from Alertmanager", "category": "Monitoring"},
   {"name": "homelab_alertSilences", "description": "List Alertmanager silences, optionally by state", "category": "Monitoring"},
   {"name": "homelab_alertSilence", "description": "Create an Alertmanager silence or expire one by ID (requires confirm=true)", "category": "Monitoring"},
-  {"name": "homelab_speedtestResults", "description": "Get recent speedtest results", "category": "Monitoring"},
+  {"name": "homelab_speedtestResults", "description": "Get recent speedtest results (requires HOMELAB_SPEEDTEST_TOKEN with results:read)", "category": "Monitoring"},
   {"name": "homelab_adguardStats", "description": "AdGuard Home DNS statistics and query counts", "category": "AdGuard Home"},
   {"name": "homelab_adguardFilters", "description": "List AdGuard Home filter lists", "category": "AdGuard Home"},
   {"name": "homelab_adguardQueryLog", "description": "Search the AdGuard Home DNS query log", "category": "AdGuard Home"},
