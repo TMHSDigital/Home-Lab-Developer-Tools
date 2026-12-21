@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.31.0] - 2026-12-21
+
 ### Added
 
 - `homelab_certList`, `homelab_npmCerts` and `homelab_certCheck` lead with an EXPIRED/EXPIRING/OK line per certificate, soonest first, with days left and a summary count; `warnDays` (default 21) sets the EXPIRING window. `homelab_certCheck` validates and quotes the domain (#201).
