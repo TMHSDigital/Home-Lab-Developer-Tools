@@ -571,7 +571,34 @@ describe("adguardQueryLog", () => {
     mockExecSSH.mockResolvedValueOnce('{"data":[]}');
     const result = await invoke("adguardQueryLog", { node: "nas" });
     expect(mockExecSSH).toHaveBeenCalledWith("curl -sf -u 'dns:test-password' 'http://localhost:3001/control/querylog?limit=25'", "nas");
-    expect(result.content[0].text).toBe('{"data":[]}');
+    expect(result.content[0].text).toBe("No matching queries.");
+  });
+  it("prints one compact line per query, or the raw JSON on request", async () => {
+    const log = JSON.stringify({
+      data: [
+        {
+          time: "2026-12-21T10:00:00.123456Z",
+          client: "192.168.1.20",
+          client_info: { name: "laptop" },
+          question: { name: "ads.example", type: "A" },
+          reason: "FilteredBlackList",
+          rules: [{ text: "||ads.example^", filter_list_id: 1 }],
+          upstream: "",
+          elapsedMs: "0.5321",
+          answer: [{ type: "A", value: "0.0.0.0", ttl: 10 }],
+        },
+        { time: "2026-12-21T09:59:00Z", client: "192.168.1.30", question: { name: "github.com", type: "AAAA" }, reason: "NotFilteredNotFound", upstream: "https://dns.quad9.net:443/dns-query", elapsedMs: "21.04" },
+      ],
+    });
+    mockExecSSH.mockResolvedValueOnce(log);
+    const text = (await invoke("adguardQueryLog")).content[0].text;
+    expect(text.split("\n")).toEqual([
+      "2 queries (newest first): time | client | query | result | rule | upstream | elapsed",
+      "2026-12-21T10:00:00Z | 192.168.1.20 (laptop) | ads.example A | FilteredBlackList | rule: ||ads.example^ | 0.5 ms",
+      "2026-12-21T09:59:00Z | 192.168.1.30 | github.com AAAA | NotFilteredNotFound | via https://dns.quad9.net:443/dns-query | 21 ms",
+    ]);
+    mockExecSSH.mockResolvedValueOnce(log);
+    expect((await invoke("adguardQueryLog", { raw: true })).content[0].text).toBe(log);
   });
   it("encodes the search term, including single quotes", async () => {
     mockExecSSH.mockResolvedValueOnce('{"data":[]}');
@@ -1357,6 +1384,34 @@ describe("containerScan", () => {
     expect(mockExecSSH.mock.calls[1]).toEqual(["trivy image --quiet --severity LOW,HIGH --format table 'nginx:latest' 2>&1", "nas", { timeoutMs: TIMEOUTS.long }]);
     expect(result.content[0].text).toBe("No vulnerabilities found");
   });
+
+  it("summarizes every running image as counts per severity", async () => {
+    mockExecSSH
+      .mockResolvedValueOnce("installed")
+      .mockResolvedValueOnce(
+        "=== grafana/grafana:11.3.0 ===\n      2 CRITICAL\n      5 HIGH\n=== pihole:latest ===\n=== bad:1 ===\nerror:\nFATAL unable to find the image\n",
+      );
+    const result = await invoke("containerScan");
+    expect(cmd(1)).toContain("--format template --template '{{range .}}{{range .Vulnerabilities}}{{println .Severity}}{{end}}{{end}}'");
+    expect(cmd(1)).toContain("uniq -c");
+    expect(result.content[0].text).toBe(
+      "3 image(s), 7 finding(s).\ngrafana/grafana:11.3.0: CRITICAL 2, HIGH 5\npihole:latest: none\n" +
+        "bad:1: scan failed: FATAL unable to find the image\nCall again with image set for the full table of one image.",
+    );
+  });
+
+  it.skipIf(!!spawnSync("sh", ["-c", "true"]).error || process.platform === "win32")(
+    "the summary script counts severities and reports trivy failures",
+    async () => {
+      const { summaryScanCommand } = await import("../containerScan.js");
+      const stubs = [
+        "docker() { printf 'a:1\\nb:2\\na:1\\n'; }",
+        'trivy() { for last; do :; done; if [ "$last" = b:2 ]; then echo "FATAL boom" >&2; return 1; fi; printf "HIGH\\nCRITICAL\\nHIGH\\n\\n"; }',
+      ].join("; ");
+      const r = spawnSync("sh", ["-c", `${stubs}; ${summaryScanCommand("HIGH,CRITICAL")}`], { encoding: "utf8" });
+      expect(r.stdout).toBe("=== a:1 ===\n      1 CRITICAL\n      2 HIGH\n=== b:2 ===\nerror:\nFATAL boom\n");
+    },
+  );
 });
 
 describe("aptUpgradable", () => {

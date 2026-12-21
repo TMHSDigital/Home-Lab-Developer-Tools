@@ -838,6 +838,13 @@ describe("input validation schemas", () => {
     it("accepts specific image", () => {
       const result = schema.parse({ image: "grafana/grafana:latest" });
       expect(result.image).toBe("grafana/grafana:latest");
+      expect(schema.parse({ image: "ghcr.io/org/app@sha256:abc" }).image).toBe("ghcr.io/org/app@sha256:abc");
+    });
+
+    it("rejects image names that are not image references", () => {
+      for (const bad of ["", "a b", "x'; reboot", "$(id)", "-flag"]) {
+        expect(() => schema.parse({ image: bad }), bad).toThrow();
+      }
     });
   });
 

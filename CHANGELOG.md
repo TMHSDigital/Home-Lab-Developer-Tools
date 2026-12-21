@@ -18,6 +18,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `homelab_composePull` and `homelab_composeUp` take `services` to pull or recreate single services; every name is checked against `docker compose config --services` first. `homelab_composePull` now reports which images changed, with the old and new `org.opencontainers.image.version` label or image ID, so the agent can tell whether a recreate is needed (#185).
 - `homelab_composeConfig` audits the compose config deployed on the node: per service image, ports, volumes, privileges, restart policy, healthcheck, limits, logging and environment keys (values never shown), plus findings from the compose rules (no memory limit, no healthcheck, privileged, host networking, ports on all interfaces, `:latest`, weak-looking credentials) (#205).
 
+### Changed
+
+- `homelab_containerScan` without `image` returns one line per running image with counts per severity instead of a full Trivy table per image; a named image still gets the full table. `image` must now be an image reference and is shell-quoted (part of #190).
+- `homelab_adguardQueryLog` returns one compact line per query (time, client, query, result, rule, upstream, elapsed) instead of AdGuard's raw JSON; `raw: true` returns the JSON (part of #190).
+
+### Tests
+
+- Handler tests parse arguments with each tool's input schema, as the server does, and a dry-run sweep checks that no tool plans a command containing `undefined` (#195).
+- The compose stack and restic scripts run under `sh` with stub binaries instead of being checked by substring (#196).
+
 ## [0.31.1] - 2026-12-21
 
 ### Fixed

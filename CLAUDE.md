@@ -113,7 +113,7 @@ All tools connect to the Pi (or any registered node) via SSH. All tools except `
 | `homelab_speedtestResults` | Get recent Speedtest Tracker results (requires HOMELAB_SPEEDTEST_TOKEN with results:read) |
 | `homelab_adguardStats` | AdGuard Home DNS statistics and top blocked domains |
 | `homelab_adguardFilters` | List AdGuard filter/blocklists and status |
-| `homelab_adguardQueryLog` | Search the AdGuard DNS query log |
+| `homelab_adguardQueryLog` | Search the AdGuard DNS query log (one line per query) |
 | `homelab_adguardFilterToggle` | Enable or disable an AdGuard filter list by URL (requires confirm=true) |
 | `homelab_adguardRewrites` | List local DNS rewrite records |
 | `homelab_adguardRewriteSet` | Add or delete a DNS rewrite (requires confirm=true) |
@@ -131,7 +131,7 @@ All tools connect to the Pi (or any registered node) via SSH. All tools except `
 | `homelab_ufwStatus` | List UFW firewall rules and status |
 | `homelab_fail2banStatus` | List fail2ban jails, banned IPs, and ban counts |
 | `homelab_openPorts` | Scan listening TCP ports and map to processes |
-| `homelab_containerScan` | Scan container images for vulnerabilities via Trivy |
+| `homelab_containerScan` | Trivy scan: one image in full, or severity counts for every running image |
 | `homelab_journalLogs` | Query systemd journal with unit, priority, and time filters |
 | `homelab_logSearch` | Search container logs, including stopped ones, with an extended regex |
 | `homelab_ntfySend` | Send a push notification via Ntfy |
