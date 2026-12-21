@@ -9,49 +9,26 @@ template: |
 categories:
   - title: "New MCP Tools"
     labels:
-      - "new-tool"
       - "mcp"
   - title: "Skills & Rules"
     labels:
       - "skill"
-      - "rule"
+      - "rules"
   - title: "Bug Fixes"
     labels:
       - "bug"
-      - "fix"
   - title: "Documentation"
     labels:
       - "documentation"
-      - "docs"
   - title: "CI / Infrastructure"
     labels:
       - "ci"
-      - "infrastructure"
       - "dependencies"
   - title: "Other Changes"
     labels:
       - "*"
 change-template: "- $TITLE (#$NUMBER) @$AUTHOR"
 change-title-escapes: '\<*_&'
-version-resolver:
-  major:
-    labels:
-      - "major"
-      - "breaking"
-  minor:
-    labels:
-      - "minor"
-      - "feature"
-      - "new-tool"
-  patch:
-    labels:
-      - "patch"
-      - "bug"
-      - "fix"
-      - "docs"
-  default: patch
-exclude-labels:
-  - "skip-changelog"
 autolabeler:
   - label: "documentation"
     files:
@@ -66,6 +43,6 @@ autolabeler:
   - label: "skill"
     files:
       - "skills/**"
-  - label: "rule"
+  - label: "rules"
     files:
       - "rules/**"
