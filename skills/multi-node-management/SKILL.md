@@ -63,7 +63,7 @@ Add this to your MCP config's `env` block. The default node (from `HOMELAB_PI_*`
 
 ### Execute Commands on Specific Nodes
 
-1. All existing tools accept an optional `node` parameter.
+1. Every tool except `homelab_nodeList` accepts a `node` parameter. It is optional everywhere except `homelab_nodeExec` and `homelab_nodeStatus`, where it is required.
 2. For example: `homelab_serviceHealth` with `node: "nas"` checks Docker containers on the NAS.
 3. For arbitrary commands, use `homelab_nodeExec` with `confirm: true`.
 
@@ -124,7 +124,7 @@ Add this to your MCP config's `env` block. The default node (from `HOMELAB_PI_*`
 
 ## Common Pitfalls
 
-- `HOMELAB_NODES` must be valid JSON -- a syntax error silently falls back to default-only mode
+- `HOMELAB_NODES` must be valid JSON -- a syntax error makes every tool fail with `HOMELAB_NODES is not valid JSON (...)` until it is fixed
 - SSH keys for each node must be accessible from wherever the MCP server runs
 - Node names are case-sensitive -- "NAS" and "nas" are different nodes
 - The `node` parameter on existing tools does not create nodes -- they must be in the registry

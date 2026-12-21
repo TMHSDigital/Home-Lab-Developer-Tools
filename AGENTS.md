@@ -25,7 +25,7 @@ Home-Lab-Developer-Tools/
   docs/                        # Generated GitHub Pages site (do not edit manually)
   assets/                      # Logo and images
   tests/                       # Test suite
-  .github/workflows/           # CI/CD (ci, codeql, dep-review, e2e, links, pages, publish, release-drafter, stale, validate)
+  .github/workflows/           # CI/CD (ci, codeql, dep-review, drift-check, e2e, links, pages, publish, release, release-drafter, stale, validate)
 ```
 
 ## Branching and commit model
@@ -41,10 +41,12 @@ Each skill lives in `skills/<skill-name>/SKILL.md`. Every SKILL.md starts with Y
 ---
 name: skill-name
 description: One-line description of what the skill does
+tools:
+  - homelab_piStatus
 ---
 ```
 
-The `name` and `description` fields are parsed by the site template build system to generate the GitHub Pages site. When adding a new skill:
+`tools` lists the MCP tools the skill uses; it must be non-empty and name real tools (the structure tests check it). The `name` and `description` fields are parsed by the site template build system to generate the GitHub Pages site. When adding a new skill:
 1. Create `skills/<skill-name>/SKILL.md` with frontmatter
 2. Update the skill count in the `description` of `.cursor-plugin/plugin.json` and in README.md, CLAUDE.md and site.json
 3. Use `feat:` commit prefix
@@ -76,11 +78,13 @@ The `pages.yml` workflow clones Developer-Tools-Directory, runs `build_site.py`,
 - `e2e.yml` -- end-to-end tests
 - `validate.yml` -- validates plugin.json schema
 - `pages.yml` -- builds and deploys GitHub Pages via shared template
+- `release.yml` -- on every push to main: if shipped files changed since the last tag, tests, bumps the version, tags, creates the GitHub release and dispatches `publish.yml`
 - `publish.yml` -- publishes MCP server to npm via trusted publishing (dispatched by `release.yml`)
 - `codeql.yml` -- security scanning
 - `dependency-review.yml` -- audits PR dependencies
 - `release-drafter.yml` -- auto-drafts release notes
-- `stale.yml` -- marks/closes inactive issues and PRs
+- `stale.yml` -- marks and closes inactive issues (pull requests are left alone)
+- `drift-check.yml` -- runs the shared Developer-Tools-Directory drift check against this repo on push and PR
 - `links.yml` -- checks for broken links
 
 ## Key conventions
