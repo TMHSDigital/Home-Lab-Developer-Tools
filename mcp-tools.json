@@ -14,7 +14,7 @@
   {"name": "homelab_systemdControl", "description": "Start, stop, restart, reload, enable or disable a systemd unit (requires confirm=true)", "category": "System & Security"},
   {"name": "homelab_aptUpdate", "description": "Run apt update and list upgradable packages (upgrade requires confirm=true)", "category": "System & Security"},
   {"name": "homelab_aptUpgradable", "description": "List upgradable packages with versions", "category": "System & Security"},
-  {"name": "homelab_aptHistory", "description": "Show recent apt install, upgrade, and remove history", "category": "System & Security"},
+  {"name": "homelab_aptHistory", "description": "Show dated apt history: install, upgrade, remove, purge, downgrade, reinstall", "category": "System & Security"},
   {"name": "homelab_networkInfo", "description": "IP addresses, interfaces, DNS, and Tailscale status", "category": "System & Security"},
   {"name": "homelab_openPorts", "description": "Scan for listening TCP ports and map to processes", "category": "System & Security"},
   {"name": "homelab_ufwStatus", "description": "List UFW firewall rules and status", "category": "System & Security"},

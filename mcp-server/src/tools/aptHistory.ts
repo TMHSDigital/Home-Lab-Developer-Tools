@@ -37,7 +37,7 @@ export function register(server: McpServer): void {
   server.registerTool(
     "homelab_aptHistory",
     {
-      description: "Show recent apt install, upgrade, and remove history",
+      description: "Show dated apt history: install, upgrade, remove, purge, downgrade, reinstall",
       inputSchema,
       annotations: READ_ONLY,
     },
