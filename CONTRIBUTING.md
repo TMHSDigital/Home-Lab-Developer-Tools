@@ -224,7 +224,7 @@ export function register(server: McpServer): void {
 3. Add the tool to `TOOLS` in `mcp-server/src/tool-registry.ts` (import plus one map entry). `index.ts` registers every entry, and the input-validation and confirm-gate tests read the same map.
 4. Add tests in `mcp-server/src/tools/__tests__/`: input validation cases in `input-validation.test.ts`, a handler test in `handlers.test.ts` for the command it runs and how it reports errors, and for a gated tool an entry in `confirm-gates.test.ts` and in the gated lists of `registration.test.ts`, `CLAUDE.md` and `SECURITY.md`.
 5. Update the docs that `registration.test.ts` checks:
-   - Add the tool to the tool tables in `README.md`, `CLAUDE.md` and `mcp-server/README.md`, and to `mcp-tools.json`.
+   - Add the tool to the tool tables in `README.md`, `CLAUDE.md` and `mcp-server/README.md`, add its category to `TOOL_CATEGORIES` in `mcp-server/src/manifest.ts`, and run `npm run gen:manifest` to regenerate `mcp-tools.json`.
    - Update the tool count in `.cursor-plugin/plugin.json` (description), `mcp-server/package.json` (description), `README.md` (stat line, badge and category heading), `CLAUDE.md` (`## MCP Tools (N)`), `mcp-server/README.md`, `AGENTS.md` and `site.json`.
    - Add a line to the `[Unreleased]` section of `CHANGELOG.md`.
 6. Run `cd mcp-server && npm run build && npm test && npm run typecheck`. To run the live tests against a real Pi as well, set `HOMELAB_TEST_PI=true` with the usual `HOMELAB_PI_*` settings.

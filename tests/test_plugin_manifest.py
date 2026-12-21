@@ -35,9 +35,3 @@ class TestPluginManifest:
         if rules_path:
             full_path = os.path.join(REPO_ROOT, rules_path.lstrip("./"))
             assert os.path.isdir(full_path), f"Rules path does not exist: {full_path}"
-
-    def test_description_mentions_tool_count(self, manifest):
-        desc = manifest.get("description", "")
-        assert "15" in desc or "MCP" in desc, (
-            "plugin.json description should mention tool count or MCP"
-        )

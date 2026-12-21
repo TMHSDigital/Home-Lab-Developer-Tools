@@ -212,7 +212,8 @@ Versions are never edited by hand: `release.yml` bumps the one shared version in
 | File | What to update |
 |------|----------------|
 | `CHANGELOG.md` | A line under `[Unreleased]`; `release.yml` moves it under the new version |
-| `README.md`, `CLAUDE.md`, `mcp-server/README.md`, `mcp-tools.json` | Table rows for new tools, skills or rules |
+| `README.md`, `CLAUDE.md`, `mcp-server/README.md` | Table rows for new tools, skills or rules |
+| `mcp-tools.json` | Generated: add the tool's category to `TOOL_CATEGORIES` in `mcp-server/src/manifest.ts`, then `npm run gen:manifest` |
 | Tool, skill and rule counts | `.cursor-plugin/plugin.json` and `mcp-server/package.json` descriptions, README stat line, badge and category heading, `CLAUDE.md`, `mcp-server/README.md`, `AGENTS.md`, `site.json` |
 | `ROADMAP.md` | Move finished items from Planned to the shipped version |
 | GitHub repo About | Counts in the description (`gh repo edit --description "..."`), after the release |
