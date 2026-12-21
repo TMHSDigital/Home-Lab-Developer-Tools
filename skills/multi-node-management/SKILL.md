@@ -70,9 +70,9 @@ Add this to your MCP config's `env` block. The default node (from `HOMELAB_PI_*`
 
 ### Discover New Nodes
 
-1. Run `homelab_inventorySync` with `source: "ansible"` to list hosts from the Ansible inventory.
-2. Or use `source: "tailscale"` to list all Tailscale peers on the network.
-3. Results are informational -- manually add discovered nodes to `HOMELAB_NODES`.
+1. Run `homelab_inventorySync` with `source: "ansible"` (uses `ansible-inventory --list` when installed, else parses an INI inventory) or `source: "tailscale"` (`tailscale status --json`).
+2. It compares the hosts with `HOMELAB_NODES` and lists three groups: matched, not in the registry, and registry nodes it did not find.
+3. For the missing hosts it prints a ready-to-paste `HOMELAB_NODES` fragment with generic `user` and `keyPath` placeholders. The tool never writes config: check the values, then add them yourself.
 
 ### Cross-Node Operations
 

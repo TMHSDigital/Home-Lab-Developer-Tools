@@ -921,22 +921,59 @@ describe("systemdServices", () => {
 });
 
 describe("inventorySync", () => {
-  it("reads the Ansible inventory or Tailscale peers", async () => {
+  it("passes messages through when the inventory or Tailscale is missing", async () => {
     const h = handlerOf(inventorySync);
-    mockExecSSH.mockResolvedValueOnce("[pis]\npi1");
-    expect((await h({ source: "ansible" })).content[0].text).toContain("=== Ansible Inventory (/etc/ansible/hosts) ===");
-    mockExecSSH.mockResolvedValueOnce("100.64.0.1 pi1");
-    expect((await h({ source: "tailscale" })).content[0].text).toContain("=== Tailscale Peers ===");
+    mockExecSSH.mockResolvedValueOnce("Inventory file not found at /etc/ansible/hosts. Set HOMELAB_ANSIBLE_INVENTORY to the correct path.");
+    expect((await h({ source: "ansible" })).content[0].text).toBe(
+      "=== Ansible Inventory (/etc/ansible/hosts) ===\nInventory file not found at /etc/ansible/hosts. Set HOMELAB_ANSIBLE_INVENTORY to the correct path.",
+    );
+    mockExecSSH.mockResolvedValueOnce("Tailscale is not installed or not in PATH.");
+    expect((await h({ source: "tailscale" })).content[0].text).toBe("=== Tailscale Peers ===\nTailscale is not installed or not in PATH.");
   });
 
-  it("uses the node's HOMELAB_ANSIBLE_INVENTORY override", async () => {
+  it("diffs an INI inventory against HOMELAB_NODES and suggests entries", async () => {
+    process.env.HOMELAB_NODES = JSON.stringify({ nas: { host: "nas.local" }, old: { host: "192.0.2.9" } });
+    mockExecSSH.mockResolvedValueOnce(
+      "__INVENTORY_TEXT__\n[pis]\nraspberrypi ansible_host=raspberrypi.local\nnas.local\n\n[pis:vars]\nansible_user=pi\n[media]\nmedia1 ansible_host=192.0.2.20 # box\n",
+    );
+    const text = (await handlerOf(inventorySync)({ source: "ansible" })).content[0].text;
+    expect(cmd()).toContain("ansible-inventory -i '/etc/ansible/hosts' --list");
+    expect(text).toContain("Discovered 3 host(s); 3 node(s) in the registry.");
+    expect(text).toContain("Matched (2):\n  nas.local = nas (nas.local)\n  raspberrypi (raspberrypi.local) = default (raspberrypi.local)");
+    expect(text).toContain("Not in HOMELAB_NODES (1):\n  media1 (192.0.2.20)");
+    expect(text).toContain("In the registry but not found here (1):\n  old (192.0.2.9)");
+    expect(text).toContain('"media1": {\n    "host": "192.0.2.20",\n    "user": "pi",\n    "keyPath": "~/.ssh/id_ed25519"\n  }');
+  });
+
+  it("reads ansible-inventory JSON when it is available, on the node's inventory path", async () => {
     process.env.HOMELAB_NODES = JSON.stringify({
       lab: { host: "lab.local", env: { HOMELAB_ANSIBLE_INVENTORY: "/srv/ansible/hosts" } },
     });
-    mockExecSSH.mockResolvedValueOnce("[pis]");
+    mockExecSSH.mockResolvedValueOnce(
+      "__INVENTORY_JSON__\n" +
+        JSON.stringify({ _meta: { hostvars: { lab: { ansible_host: "lab.local" } } }, all: { children: ["pis"] }, pis: { hosts: ["lab", "pi2"] } }),
+    );
     const text = (await handlerOf(inventorySync)({ source: "ansible", node: "lab" })).content[0].text;
     expect(cmd()).toContain("cat '/srv/ansible/hosts'");
     expect(text).toContain("=== Ansible Inventory (/srv/ansible/hosts) ===");
+    expect(text).toContain("  lab (lab.local) = lab (lab.local)");
+    expect(text).toContain("Not in HOMELAB_NODES (1):\n  pi2");
+  });
+
+  it("diffs Tailscale peers and notes a logged-out daemon", async () => {
+    mockExecSSH.mockResolvedValueOnce(
+      "__INVENTORY_JSON__\n" +
+        JSON.stringify({
+          BackendState: "NeedsLogin",
+          Self: { HostName: "raspberrypi", TailscaleIPs: ["100.64.0.1"], Online: true },
+          Peer: { k1: { HostName: "laptop", TailscaleIPs: ["100.64.0.2", "fd7a::2"], Online: false } },
+        }),
+    );
+    const text = (await handlerOf(inventorySync)({ source: "tailscale" })).content[0].text;
+    expect(cmd()).toContain("tailscale status --json");
+    expect(text).toContain("Tailscale state: NeedsLogin");
+    expect(text).toContain("raspberrypi (100.64.0.1) = default (raspberrypi.local)");
+    expect(text).toContain("  laptop (100.64.0.2, offline)");
   });
 });
 

@@ -64,7 +64,7 @@ MCP (Model Context Protocol) server for home lab operations. Connects to a Raspb
 | Multi-Node | `homelab_nodeList` | List all managed nodes and connection status |
 | Multi-Node | `homelab_nodeExec` | Execute a command on a specific node (requires confirm=true) |
 | Multi-Node | `homelab_nodeStatus` | Get system status for a specific node |
-| Multi-Node | `homelab_inventorySync` | Discover nodes from Ansible inventory or Tailscale |
+| Multi-Node | `homelab_inventorySync` | Discover nodes from Ansible or Tailscale and diff them against HOMELAB_NODES |
 | Diagnostics | `homelab_healthCheck` | Comprehensive self-test (SSH, Docker, curl, restic, certbot, systemd) |
 | Diagnostics | `homelab_diagnostics` | Collect debug info bundle (OS, kernel, Docker, memory, disk, network) |
 | SSH | `homelab_sshTest` | Test SSH connectivity |

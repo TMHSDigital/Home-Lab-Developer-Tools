@@ -281,7 +281,7 @@ Add to your Cursor MCP config (`.cursor/mcp.json`):
 | `homelab_nodeList` | List all managed nodes and connection status |
 | `homelab_nodeExec` | Execute a command on a specific node (requires confirm=true) |
 | `homelab_nodeStatus` | Get system status for a specific node |
-| `homelab_inventorySync` | Discover nodes from Ansible inventory or Tailscale |
+| `homelab_inventorySync` | Discover nodes from Ansible or Tailscale and diff them against HOMELAB_NODES |
 
 **Diagnostics** (2)
 

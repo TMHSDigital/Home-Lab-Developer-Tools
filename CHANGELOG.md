@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `homelab_containerScan` without `image` returns one line per running image with counts per severity instead of a full Trivy table per image; a named image still gets the full table. `image` must now be an image reference and is shell-quoted (part of #190).
 - `homelab_adguardQueryLog` returns one compact line per query (time, client, query, result, rule, upstream, elapsed) instead of AdGuard's raw JSON; `raw: true` returns the JSON (part of #190).
+- `homelab_inventorySync` parses `tailscale status --json` and `ansible-inventory --list` (or an INI inventory) and compares the hosts with `HOMELAB_NODES`: matched, missing from the registry, and registry nodes not found, plus a ready-to-paste `HOMELAB_NODES` fragment with placeholder `user` and `keyPath`. It stays read-only (#215).
 
 ### Tests
 

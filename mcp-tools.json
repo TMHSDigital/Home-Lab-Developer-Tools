@@ -1,5 +1,5 @@
 [
-  {"name": "homelab_inventorySync", "description": "Discover nodes from Ansible inventory or Tailscale network", "category": "Inventory & Nodes"},
+  {"name": "homelab_inventorySync", "description": "Discover nodes from Ansible or Tailscale and diff them against HOMELAB_NODES", "category": "Inventory & Nodes"},
   {"name": "homelab_nodeList", "description": "List all managed nodes and their connection status", "category": "Inventory & Nodes"},
   {"name": "homelab_nodeStatus", "description": "Get system status for a specific node", "category": "Inventory & Nodes"},
   {"name": "homelab_nodeExec", "description": "Execute a shell command on a specific node (requires confirm=true)", "category": "Inventory & Nodes"},
