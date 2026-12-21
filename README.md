@@ -28,7 +28,7 @@
 </p>
 
 <p align="center">
-  <strong>22 skills &nbsp;&bull;&nbsp; 11 rules &nbsp;&bull;&nbsp; 58 MCP tools</strong>
+  <strong>22 skills &nbsp;&bull;&nbsp; 11 rules &nbsp;&bull;&nbsp; 61 MCP tools</strong>
 </p>
 
 ---
@@ -42,7 +42,7 @@ This project works with any AI coding tool that supports skills, rules, or MCP:
 | **CLAUDE.md** context | Yes | Yes | Yes | - |
 | **22 Skills** (SKILL.md) | Yes | Yes | Yes | - |
 | **11 Rules** (.mdc) | Yes | Via CLAUDE.md | Yes | - |
-| **58 MCP tools** | Yes | Yes | Yes | Yes |
+| **61 MCP tools** | Yes | Yes | Yes | Yes |
 
 > **Claude Code** reads `CLAUDE.md` automatically and can reference skills. The MCP server works with any client that supports the MCP stdio transport.
 
@@ -130,7 +130,7 @@ The MCP server gives your AI assistant live access to your Raspberry Pi via SSH.
 
 <p align="center">
   <img src="https://img.shields.io/badge/transport-stdio-blue" alt="transport">
-  <img src="https://img.shields.io/badge/tools-58-green" alt="tools">
+  <img src="https://img.shields.io/badge/tools-61-green" alt="tools">
   <img src="https://img.shields.io/badge/runtime-Node%20%E2%89%A5%2022.12-yellow" alt="runtime">
   <img src="https://img.shields.io/badge/connection-SSH-orange" alt="connection">
 </p>
@@ -155,7 +155,7 @@ Add to your Cursor MCP config (`.cursor/mcp.json`):
 ```
 
 <details>
-<summary><strong>58 MCP Tools</strong> - full tool reference</summary>
+<summary><strong>61 MCP Tools</strong> - full tool reference</summary>
 
 &nbsp;
 
@@ -168,13 +168,15 @@ Add to your Cursor MCP config (`.cursor/mcp.json`):
 | `homelab_diskUsage` | Disk usage breakdown by directory |
 | `homelab_aptUpdate` | Run apt update, list upgradable packages; optional upgrade (requires confirm=true) |
 
-**Containers** (3)
+**Containers** (5)
 
 | Tool | What It Does |
 |---|---|
 | `homelab_serviceHealth` | Docker container health status |
 | `homelab_serviceLogs` | Tail container logs |
 | `homelab_serviceRestart` | Restart a container (requires confirm=true) |
+| `homelab_containerInspect` | Why a container is down or restarting: exit code, OOMKilled, restarts, health log, limits, usage |
+| `homelab_dockerPrune` | Reclaim space from dangling or unused images, stopped containers, build cache, networks; never volumes (requires confirm=true) |
 
 **Compose** (4)
 
@@ -189,7 +191,7 @@ Add to your Cursor MCP config (`.cursor/mcp.json`):
 
 | Tool | What It Does |
 |---|---|
-| `homelab_prometheusQuery` | Run a PromQL query against Prometheus |
+| `homelab_prometheusQuery` | Run a PromQL instant query, or a range query summarized per series (min/max/avg/last) |
 | `homelab_grafanaSnapshot` | Export a Grafana dashboard configuration by UID |
 | `homelab_grafanaImport` | Import dashboard JSON and return its UID and URL (requires confirm=true) |
 | `homelab_uptimeKumaStatus` | Get monitor statuses from an Uptime Kuma status page |
@@ -217,7 +219,7 @@ Add to your Cursor MCP config (`.cursor/mcp.json`):
 |---|---|
 | `homelab_networkInfo` | IP addresses, DNS, Tailscale status |
 
-**Backup** (7)
+**Backup** (8)
 
 | Tool | What It Does |
 |---|---|
@@ -227,6 +229,7 @@ Add to your Cursor MCP config (`.cursor/mcp.json`):
 | `homelab_backupRestore` | Restore files from a snapshot (requires confirm=true) |
 | `homelab_backupDiff` | Show differences between two snapshots |
 | `homelab_backupCheck` | Verify repository integrity with restic check |
+| `homelab_backupForget` | Apply a keep-daily/weekly/monthly retention policy and prune (dry run, or requires confirm=true) |
 | `homelab_volumeBackup` | Back up a Docker volume to restic (requires confirm=true) |
 
 **Security** (4)
@@ -423,7 +426,8 @@ Any client supporting MCP stdio transport can use the Home Lab MCP server. Point
 | v0.23.0 | Backup verification | +1 | -- | -- | 54 |
 | v0.24.0 | systemd unit control | +1 | -- | -- | 55 |
 | v0.28.0 | AdGuard DNS rewrites | +2 | -- | -- | 57 |
-| **v0.29.0** | **Grafana dashboard import** | **+1** | **--** | **--** | **58** |
+| v0.29.0 | Grafana dashboard import | +1 | -- | -- | 58 |
+| **v0.32.0** | **Container inspect, Docker prune, backup retention** | **+3** | **--** | **--** | **61** |
 | v1.0.0 | Stable Release (planned) | -- | -- | -- | -- |
 
 See [ROADMAP.md](ROADMAP.md) for detailed per-version tool, skill, and rule breakdowns.

@@ -3,6 +3,7 @@ name: backup-recovery
 description: Configure and manage restic backups including scheduling, verification, and disaster recovery.
 tools:
   - homelab_backupStatus
+  - homelab_backupForget
   - homelab_backupRun
   - homelab_backupList
   - homelab_backupDiff
@@ -115,7 +116,7 @@ Systemd timer setup:
 
 Retention policy defaults:
 - 7 daily, 4 weekly, 6 monthly, 2 yearly snapshots
-- Run `restic forget --prune` after applying retention changes
+- Apply the policy with `homelab_backupForget` (`keepDaily: 7, keepWeekly: 4, keepMonthly: 6, keepYearly: 2`): run it with `dryRun: true` first to see what would go, then with `confirm: true` to forget and prune
 
 ## Example Interaction
 
@@ -152,6 +153,7 @@ Retention policy defaults:
 | `homelab_sshTest`        | Validate SSH connectivity                      |
 | `homelab_backupStatus`   | OK/STALE verdict and the latest snapshots       |
 | `homelab_backupCheck`    | Verify repository integrity with restic check  |
+| `homelab_backupForget`   | Apply the retention policy and prune (`dryRun` first) |
 | `homelab_backupRun`      | Trigger an immediate backup                    |
 | `homelab_backupList`     | List snapshots by path, tag or host            |
 | `homelab_backupRestore`  | Restore files from a snapshot                  |

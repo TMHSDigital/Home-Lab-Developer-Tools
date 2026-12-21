@@ -3,6 +3,7 @@ name: pi-system-management
 description: Monitor and manage Raspberry Pi hardware - CPU temperature, throttling, memory, disk, and safe reboots.
 tools:
   - homelab_piStatus
+  - homelab_prometheusQuery
   - homelab_piReboot
   - homelab_diskUsage
 standards-version: 1.10.0
@@ -92,6 +93,7 @@ Optional:
 | `homelab_piStatus`  | Get CPU temp, throttle flags, memory, uptime |
 | `homelab_diskUsage` | List disk usage per mount point              |
 | `homelab_piReboot`  | Initiate a safe reboot via SSH               |
+| `homelab_prometheusQuery` | Temperature history: `query: "node_hwmon_temp_celsius"`, `start: "24h"` gives min/max/avg/last |
 
 Always call `homelab_sshTest` before any other tool to avoid confusing connection
 errors with actual system problems.

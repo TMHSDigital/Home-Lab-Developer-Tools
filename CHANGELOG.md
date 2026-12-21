@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `homelab_containerInspect` explains why a container is down or restarting: state, exit code, OOMKilled, restart count and policy, the last healthcheck results, memory and CPU limits, current usage and image. It never returns environment variables. The investigate-container prompt and troubleshooting skill call it (#184).
+- `homelab_dockerPrune` reclaims space from dangling or unused images, stopped containers, build cache and unused networks, optionally only items older than `until`. It never prunes volumes and requires `confirm: true`; the storage-management skill uses it instead of `docker system prune --volumes` (#202).
+- `homelab_backupForget` applies a restic retention policy (`keepLast`, `keepDaily`, `keepWeekly`, `keepMonthly`, `keepYearly`, optional `tag` and `host`) and prunes. `dryRun: true` lists what would go; otherwise it requires `confirm: true`. A call with no keep rule is refused (#203).
+- `homelab_prometheusQuery` runs range queries: `start` (e.g. `24h` or an ISO date), optional `end` and `step` (default about 60 points, at most 11000). Results are summarized per series as min, max, avg and last with the first and last sample times; `summarize: false` returns every sample (#204).
+
 ## [0.31.1] - 2026-12-21
 
 ### Fixed

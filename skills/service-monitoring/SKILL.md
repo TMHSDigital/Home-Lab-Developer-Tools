@@ -121,6 +121,7 @@ Default scrape targets:
 | `homelab_serviceLogs`     | Retrieve logs for unhealthy services           |
 | `homelab_serviceRestart`  | Restart a monitoring service after config edit |
 | `homelab_composePs`       | List all containers in the monitoring stack    |
+| `homelab_prometheusQuery` | PromQL; add `start: "24h"` for a range summarized as min/max/avg/last per series |
 | `homelab_composeUp`       | Redeploy monitoring stack after changes        |
 | `homelab_networkInfo`     | Verify network reachability of scrape targets  |
 

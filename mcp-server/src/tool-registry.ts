@@ -12,6 +12,7 @@ import { register as aptHistory } from "./tools/aptHistory.js";
 import { register as aptUpdate } from "./tools/aptUpdate.js";
 import { register as aptUpgradable } from "./tools/aptUpgradable.js";
 import { register as backupCheck } from "./tools/backupCheck.js";
+import { register as backupForget } from "./tools/backupForget.js";
 import { register as backupDiff } from "./tools/backupDiff.js";
 import { register as backupList } from "./tools/backupList.js";
 import { register as backupRestore } from "./tools/backupRestore.js";
@@ -24,9 +25,11 @@ import { register as composeDown } from "./tools/composeDown.js";
 import { register as composePs } from "./tools/composePs.js";
 import { register as composePull } from "./tools/composePull.js";
 import { register as composeUp } from "./tools/composeUp.js";
+import { register as containerInspect } from "./tools/containerInspect.js";
 import { register as containerScan } from "./tools/containerScan.js";
 import { register as diagnostics } from "./tools/diagnostics.js";
 import { register as diskUsage } from "./tools/diskUsage.js";
+import { register as dockerPrune } from "./tools/dockerPrune.js";
 import { register as fail2banStatus } from "./tools/fail2banStatus.js";
 import { register as grafanaSnapshot } from "./tools/grafanaSnapshot.js";
 import { register as grafanaImport } from "./tools/grafanaImport.js";
@@ -77,6 +80,7 @@ export const TOOLS: Record<string, (server: McpServer) => void> = {
   aptUpdate,
   aptUpgradable,
   backupCheck,
+  backupForget,
   backupDiff,
   backupList,
   backupRestore,
@@ -89,9 +93,11 @@ export const TOOLS: Record<string, (server: McpServer) => void> = {
   composePs,
   composePull,
   composeUp,
+  containerInspect,
   containerScan,
   diagnostics,
   diskUsage,
+  dockerPrune,
   fail2banStatus,
   grafanaSnapshot,
   grafanaImport,
