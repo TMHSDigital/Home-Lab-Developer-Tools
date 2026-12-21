@@ -1,4 +1,5 @@
 import os
+import json
 import re
 
 import pytest
@@ -89,3 +90,12 @@ class TestSkill:
             assert os.path.exists(target), (
                 f"skills/{skill_dir}/SKILL.md has broken link: ../{link}"
             )
+
+    def test_tool_references_exist(self, skill_dir):
+        with open(os.path.join(REPO_ROOT, "mcp-tools.json"), encoding="utf-8") as f:
+            known = {tool["name"] for tool in json.load(f)}
+        text = _read_skill(skill_dir)
+        tools = parse_frontmatter(text).get("tools")
+        assert isinstance(tools, list) and tools, f"{skill_dir}: tools must be a nonempty list"
+        references = set(tools) | set(re.findall(r"\bhomelab_[A-Za-z0-9]+", get_body(text)))
+        assert references <= known, f"{skill_dir}: unknown tools {references - known}"
