@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-12-21
+
 ### Added
 
 - `homelab_kernelInfo` reports whether a reboot is required (the `/var/run/reboot-required` flag and the packages that set it) and lists installed kernels next to the running release. The os-update-management skill and the `pre-reboot-checklist` prompt now use these sections instead of claiming kernelInfo compares running and installed kernels (#199).
