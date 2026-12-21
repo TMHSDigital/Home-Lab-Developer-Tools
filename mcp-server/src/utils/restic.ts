@@ -1,6 +1,8 @@
-import { errorResponse, nodeSetting } from "./ssh-api.js";
+import { errorResponse } from "./ssh-api.js";
 import { CommandFailedError } from "./errors.js";
 import { backupRepo } from "./config.js";
+import { shellQuote } from "./shell.js";
+import { pathSetting } from "./path-setting.js";
 
 const MISSING_REPO = /does not exist|unable to open config file|Is there a repository at the following location/i;
 const PASSWORD_PROBLEM = /empty password|password is not allowed|Resolving password failed|reading repository password|wrong password/i;
@@ -8,21 +10,7 @@ const PASSWORD_PROBLEM = /empty password|password is not allowed|Resolving passw
 /** Env file sourced (when present) before running restic, as the backup script does. */
 export const DEFAULT_RESTIC_ENV_FILE = "/etc/restic-env";
 
-const PATH_RE = /^\/[A-Za-z0-9._\/-]+$/;
-
-function quote(value: string): string {
-  return `'${value.replace(/'/g, "'\\''")}'`;
-}
-
-function pathSetting(node: string | undefined, key: string, fallback?: string): string | null {
-  const raw = nodeSetting(node, key);
-  const value = raw === undefined ? fallback : raw.trim();
-  if (!value || value === "none") return null;
-  if (!PATH_RE.test(value)) {
-    throw new Error(`${key} must be an absolute path on the node (letters, digits, '.', '_', '-', '/').`);
-  }
-  return value;
-}
+const quote = shellQuote;
 
 /**
  * Build `sudo restic -r <repo> <args>` for a node with the repository

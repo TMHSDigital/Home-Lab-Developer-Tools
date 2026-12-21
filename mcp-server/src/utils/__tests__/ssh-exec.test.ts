@@ -14,6 +14,8 @@ interface Behavior {
   closeArgs?: unknown[];
   signal?: string | null;
   hang?: boolean;
+  /** Never emit ready or error after connect (a host that does not answer). */
+  noReady?: boolean;
 }
 
 const state = vi.hoisted(() => ({
@@ -43,6 +45,7 @@ vi.mock("ssh2", async () => {
       state.connectConfig = config;
       const b = state.behavior;
       queueMicrotask(() => {
+        if (b.noReady) return;
         if (b.connectError) this.emit("error", b.connectError);
         else this.emit("ready");
       });
@@ -78,6 +81,7 @@ import {
   SSHTimeoutError,
   CommandFailedError,
   SSHError,
+  UnsafeCommandError,
 } from "../errors.js";
 
 beforeEach(() => {
@@ -93,6 +97,44 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllEnvs();
+});
+
+describe("execSSH command guard order outside dry-run", () => {
+  beforeEach(() => {
+    state.connectConfig = undefined;
+  });
+
+  it("refuses an unsafe command before connecting", async () => {
+    const err = await execSSH("rm -rf /").catch((e) => e);
+    expect(err).toBeInstanceOf(UnsafeCommandError);
+    expect(state.connectConfig).toBeUndefined();
+  });
+
+  it("refuses an unsafe command before reading the private key", async () => {
+    vi.stubEnv("HOMELAB_PI_KEY_PATH", "/nonexistent/key/for/guard-test");
+    const err = await execSSH("rm -rf /").catch((e) => e);
+    expect(err).toBeInstanceOf(UnsafeCommandError);
+    expect(state.connectConfig).toBeUndefined();
+  });
+
+  it("connects when HOMELAB_ALLOW_DANGEROUS_COMMANDS=true", async () => {
+    vi.stubEnv("HOMELAB_ALLOW_DANGEROUS_COMMANDS", "true");
+    state.behavior = { stdout: ["done"], exitCode: 0 };
+    await expect(execSSH("rm -rf /")).resolves.toBe("done");
+    expect(state.connectConfig).toBeDefined();
+  });
+
+  it("maps a client-timeout error to SSHConnectionError", async () => {
+    state.behavior = { connectError: Object.assign(new Error("Timed out while waiting for handshake"), { level: "client-timeout" }) };
+    await expect(execSSH("echo ok")).rejects.toBeInstanceOf(SSHConnectionError);
+  });
+
+  it("reports a connect-phase timeout as a connection timeout", async () => {
+    state.behavior = { noReady: true };
+    const err = await execSSH("echo ok", undefined, { timeoutMs: 20 }).catch((e) => e);
+    expect(err).toBeInstanceOf(SSHTimeoutError);
+    expect(err.message).toBe("SSH connection timed out after 20ms.");
+  });
 });
 
 describe("execSSH with a mocked SSH client", () => {

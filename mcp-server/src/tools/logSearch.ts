@@ -4,6 +4,7 @@ import { execSSH, errorResponse, TIMEOUTS } from "../utils/ssh-api.js";
 import { nodeParam } from "../utils/node-param.js";
 import { sinceSchema, toDockerSince } from "../utils/since-param.js";
 import { READ_ONLY } from "../utils/annotations.js";
+import { shellQuote } from "../utils/shell.js";
 
 const inputSchema = {
   ...nodeParam,
@@ -51,7 +52,7 @@ export function register(server: McpServer): void {
         const since = `--since ${toDockerSince(args.since)}`;
         // The pipeline's status is tail's, so a missing container would look
         // like "no matches"; check that it exists first.
-        const svc = args.service ? `'${args.service.replace(/'/g, "'\\''")}'` : "";
+        const svc = args.service ? shellQuote(args.service) : "";
         const exists = args.service
           ? `docker inspect --type container -f . ${svc} >/dev/null 2>&1 || { printf 'No such container: %s\\n' ${svc} >&2; exit 1; }; `
           : "";

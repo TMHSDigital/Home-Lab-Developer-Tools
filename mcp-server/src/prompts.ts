@@ -40,7 +40,8 @@ export function fleetHealthCheckText(): string {
     "3. Call `homelab_alertList` with `state: \"active\"` for firing alerts.",
     '4. Call `homelab_backupStatus` with `node: "all"` and report each node\'s OK/STALE verdict line.',
     '5. Call `homelab_aptUpgradable` and `homelab_certList` with `node: "all"` for pending updates and certificates.',
-    '6. Call `homelab_diskUsage` with that node for any node whose filesystem is above 80% used.',
+    '6. Call `homelab_systemdServices` with `node: "all"` and `state: "failed"` for failed systemd units per node.',
+    '7. Call `homelab_diskUsage` with that node for any node whose filesystem is above 80% used.',
     "",
     "Summarize per node: OK nodes in one line, then each problem with the node, its likely cause and a suggested next step.",
     "Nodes reported as unreachable are problems too.",
@@ -55,7 +56,7 @@ export function preRebootChecklistText(node?: string): string {
     "1. Call `homelab_piStatus` and `homelab_serviceHealth` to record the current state.",
     "2. Call `homelab_backupStatus` and confirm its verdict line is OK (a recent snapshot exists).",
     "3. Call `homelab_kernelInfo` and read its Reboot Required and Installed Kernels sections to see whether a reboot is already pending, and `homelab_aptUpgradable` for packages still to install.",
-    "4. Call `homelab_systemdServices` for failed units that might not come back cleanly.",
+    '4. Call `homelab_systemdServices` with `state: "failed"` for failed units that might not come back cleanly.',
     "5. Call `homelab_alertSilences` and suggest a maintenance silence (`homelab_alertSilence`) for the reboot window; do not create it unless I confirm.",
     "",
     "List the risks and the containers that will restart. Do not call `homelab_piReboot`;",
@@ -77,7 +78,7 @@ export function postRebootVerifyText(node?: string, containers?: string): string
     expected.length > 0
       ? `3. Compare with the containers that were running before the reboot: ${expected.join(", ")}. List any that are missing or not running (a container with \`restart: no\` will not start on its own).`
       : "3. If `homelab_piReboot` listed the containers running before the reboot, compare and list any that are missing or not running.",
-    "4. Call `homelab_systemdServices` and report failed units.",
+    '4. Call `homelab_systemdServices` with `state: "failed"` and report failed units.',
     "5. Call `homelab_piStatus` and check the uptime (it should be a few minutes) and the decoded throttle flags.",
     "",
     "Summarize: came back OK, or each problem with a suggested next step.",

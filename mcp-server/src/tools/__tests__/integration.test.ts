@@ -104,7 +104,7 @@ describe("integration tests (mocked SSH)", () => {
       for (const label of ["OS", "Kernel", "Docker", "Containers", "Memory", "Disk", "Uptime", "Node.js", "Network"]) {
         expect(script).toContain(`echo '=== ${label} ==='`);
       }
-      expect(script).toContain("(unavailable: ");
+      expect(script).toContain("(failed with exit status $rc)");
     });
 
     it("returns an error with the cause when the node is unreachable", async () => {

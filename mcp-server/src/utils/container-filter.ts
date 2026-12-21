@@ -1,3 +1,5 @@
+import { shellQuote } from "./shell.js";
+
 /**
  * `docker ps` filter that matches one container by its exact name.
  *
@@ -7,5 +9,5 @@
  */
 export function exactNameFilter(name: string): string {
   const exact = `^/?${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`;
-  return `--filter 'name=${exact.replace(/'/g, "'\\''")}'`;
+  return `--filter ${shellQuote(`name=${exact}`)}`;
 }

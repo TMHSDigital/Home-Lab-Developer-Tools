@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `homelab_certList`, `homelab_npmCerts` and `homelab_certCheck` lead with an EXPIRED/EXPIRING/OK line per certificate, soonest first, with days left and a summary count; `warnDays` (default 21) sets the EXPIRING window. `homelab_certCheck` validates and quotes the domain (#201).
+- `homelab_systemdServices` takes `state` (`failed`, `running` or `all`), lists timers with their next and last run (`systemctl list-timers`), and accepts `node: "all"`. The pre-reboot, post-reboot and fleet morning prompts ask it for failed units (#216).
+
+### Changed
+
+- One shell-quoting helper (`utils/shell.ts`) replaces seven copies; no tool imports another tool's module; `homelab_diagnostics` uses the shared section runner, so a failing section prints its output and exit status like the other status tools. `homelab_ntfySend` validates the topic and quotes the title, priority and tags headers, and `homelab_systemdServices` validates unit names (#192).
+- In `node: "all"` results, a failing node's section keeps its Suggestion line (for example which `HOMELAB_NODES` entry to fix) (#210).
+- New tests: `fan-out.ts` against the real node registry (#210), and the command guard running before connecting or reading the key outside dry-run (#194).
+
+### Fixed
+
+- `HOMELAB_COMPOSE_DIR`, `HOMELAB_ANSIBLE_INVENTORY` and `HOMELAB_BACKUP_SCRIPT` share one path check that names the setting, and are quoted in every command. `homelab_volumeBackup` validates the volume name, resolves its mountpoint with `docker volume inspect` (following a relocated Docker data-root) and reports a missing volume by name (#206).
+
 ## [0.30.0] - 2026-12-21
 
 ### Added

@@ -1,5 +1,7 @@
 import { toJournalSince, toNtfySince } from "../../utils/since-param.js";
-import { describe, it, expect, afterEach } from "vitest";
+import { describe, it, expect, afterEach, vi } from "vitest";
+import { backupCommand } from "../backupRun.js";
+import { volumeCommand } from "../volumeBackup.js";
 import { buildAptHistoryCommand } from "../aptHistory.js";
 import { STATE_FILTERS } from "../alertList.js";
 import { resolveTopics, TOPIC_LIST_RE } from "../ntfyTopics.js";
@@ -41,7 +43,7 @@ describe("compose file selection", () => {
     process.env.HOMELAB_COMPOSE_DIR = "/srv/stack";
     process.env.HOMELAB_COMPOSE_FILES = "docker-compose.yml, override.yml";
     expect(buildComposeCommand("ps")).toBe(
-      "cd /srv/stack || exit 1; docker compose -f docker-compose.yml -f override.yml ps",
+      "cd '/srv/stack' || exit 1; docker compose -f docker-compose.yml -f override.yml ps",
     );
   });
 
@@ -193,5 +195,32 @@ describe("since conversions", () => {
     expect(toNtfySince("1h")).toBe("1h");
     expect(toNtfySince("2026-11-18")).toBe(String(Date.UTC(2026, 10, 18) / 1000));
     expect(toNtfySince("2026-11-18T10:00:00Z")).toBe(String(Date.UTC(2026, 10, 18, 10) / 1000));
+  });
+});
+
+describe("path settings (#206)", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it.each([
+    ["HOMELAB_COMPOSE_DIR", () => buildComposeCommand("ps")],
+    ["HOMELAB_BACKUP_SCRIPT", () => backupCommand()],
+  ])("rejects an invalid %s with an error naming it", (key, build) => {
+    vi.stubEnv(key, "/opt/home lab/x");
+    expect(build).toThrow(new RegExp(`${key} must be an absolute path`));
+  });
+
+  it("quotes a valid compose directory", () => {
+    vi.stubEnv("HOMELAB_COMPOSE_DIR", "/srv/my-stacks");
+    expect(buildComposeCommand("ps").startsWith("cd '/srv/my-stacks' || exit 1;")).toBe(true);
+  });
+
+  it("resolves a volume's mountpoint and reports a missing volume by name", () => {
+    const cmd = volumeCommand("grafana_data");
+    expect(cmd).toContain("docker volume inspect -f '{{.Mountpoint}}' 'grafana_data'");
+    expect(cmd).toContain("No such Docker volume");
+    expect(cmd).toContain('backup "$dir" --tag docker-volume --tag \'grafana_data\'');
+    expect(cmd).not.toContain("/var/lib/docker/volumes");
   });
 });

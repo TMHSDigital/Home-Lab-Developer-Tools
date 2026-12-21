@@ -209,7 +209,7 @@ Add to your Cursor MCP config (`.cursor/mcp.json`):
 | `homelab_adguardRewrites` | List local DNS rewrite records |
 | `homelab_adguardRewriteSet` | Add or delete a DNS rewrite (requires confirm=true) |
 | `homelab_npmProxyHosts` | List NPM proxy host configurations |
-| `homelab_npmCerts` | List SSL certificates and expiry dates |
+| `homelab_npmCerts` | List SSL certificates and expiry dates (EXPIRED/EXPIRING/OK verdict) |
 
 **Network** (1)
 
@@ -256,9 +256,9 @@ Add to your Cursor MCP config (`.cursor/mcp.json`):
 
 | Tool | What It Does |
 |---|---|
-| `homelab_certCheck` | Check SSL certificate expiry, issuer, and fingerprint |
+| `homelab_certCheck` | Check SSL certificate expiry, issuer, and fingerprint (EXPIRED/EXPIRING/OK verdict) |
 | `homelab_certRenew` | Trigger Let's Encrypt certificate renewal (requires confirm=true) |
-| `homelab_certList` | List all managed certificates from certbot and NPM |
+| `homelab_certList` | List all managed certificates from certbot and NPM (EXPIRED/EXPIRING/OK verdict) |
 
 **OS / Packages** (5)
 
@@ -267,7 +267,7 @@ Add to your Cursor MCP config (`.cursor/mcp.json`):
 | `homelab_aptUpgradable` | List upgradable packages with version details |
 | `homelab_aptHistory` | Show dated apt history: install, upgrade, remove, purge, downgrade, reinstall |
 | `homelab_kernelInfo` | Kernel version, reboot-required flag, installed kernels, boot parameters, loaded modules |
-| `homelab_systemdServices` | List systemd units or get status of a specific unit |
+| `homelab_systemdServices` | List systemd units (all, failed or running), timer schedules, or one unit's status |
 | `homelab_systemdControl` | Start, stop, restart, reload, enable or disable a systemd unit (requires confirm=true) |
 
 **Multi-Node** (4)

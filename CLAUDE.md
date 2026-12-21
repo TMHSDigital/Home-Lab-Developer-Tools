@@ -85,7 +85,7 @@ Home-Lab-Developer-Tools/
 
 ## MCP Tools (58)
 
-All tools connect to the Pi (or any registered node) via SSH. All tools except `homelab_nodeList` accept a `node` parameter to target a specific node from the `HOMELAB_NODES` registry (optional everywhere except `homelab_nodeExec` and `homelab_nodeStatus`, where it is required). The read-only `homelab_nodeStatus`, `homelab_piStatus`, `homelab_serviceHealth`, `homelab_backupStatus`, `homelab_aptUpgradable`, `homelab_certList`, `homelab_diskUsage`, `homelab_ufwStatus`, `homelab_kernelInfo` and `homelab_healthCheck` also accept `node: "all"` to query every node in parallel (`forNodes`/`fanOut` in `utils/fan-out.ts`); state-changing tools stay single-node.
+All tools connect to the Pi (or any registered node) via SSH. All tools except `homelab_nodeList` accept a `node` parameter to target a specific node from the `HOMELAB_NODES` registry (optional everywhere except `homelab_nodeExec` and `homelab_nodeStatus`, where it is required). The read-only `homelab_nodeStatus`, `homelab_piStatus`, `homelab_serviceHealth`, `homelab_backupStatus`, `homelab_aptUpgradable`, `homelab_certList`, `homelab_diskUsage`, `homelab_ufwStatus`, `homelab_kernelInfo`, `homelab_systemdServices` and `homelab_healthCheck` also accept `node: "all"` to query every node in parallel (`forNodes`/`fanOut` in `utils/fan-out.ts`); state-changing tools stay single-node.
 
 | Tool | Description |
 |------|-------------|
@@ -115,7 +115,7 @@ All tools connect to the Pi (or any registered node) via SSH. All tools except `
 | `homelab_adguardRewrites` | List local DNS rewrite records |
 | `homelab_adguardRewriteSet` | Add or delete a DNS rewrite (requires confirm=true) |
 | `homelab_npmProxyHosts` | List NPM proxy host configurations |
-| `homelab_npmCerts` | List SSL certificates and expiry dates |
+| `homelab_npmCerts` | List SSL certificates and expiry dates (EXPIRED/EXPIRING/OK verdict) |
 | `homelab_networkInfo` | IP addresses, DNS, Tailscale status |
 | `homelab_backupStatus` | Check latest restic snapshots with an OK/STALE age verdict |
 | `homelab_backupRun` | Trigger restic backup (requires confirm=true) |
@@ -135,11 +135,11 @@ All tools connect to the Pi (or any registered node) via SSH. All tools except `
 | `homelab_aptUpgradable` | List upgradable packages with version details |
 | `homelab_aptHistory` | Show dated apt history: install, upgrade, remove, purge, downgrade, reinstall |
 | `homelab_kernelInfo` | Kernel version, reboot-required flag, installed kernels, boot parameters, loaded modules |
-| `homelab_systemdServices` | List systemd units or get status of a specific unit |
+| `homelab_systemdServices` | List systemd units (all, failed or running), timer schedules, or one unit's status |
 | `homelab_systemdControl` | Start, stop, restart, reload, enable or disable a systemd unit (requires confirm=true) |
-| `homelab_certCheck` | Check SSL certificate expiry, issuer, and fingerprint |
+| `homelab_certCheck` | Check SSL certificate expiry, issuer, and fingerprint (EXPIRED/EXPIRING/OK verdict) |
 | `homelab_certRenew` | Trigger Let's Encrypt certificate renewal |
-| `homelab_certList` | List all managed certificates from certbot and NPM |
+| `homelab_certList` | List all managed certificates from certbot and NPM (EXPIRED/EXPIRING/OK verdict) |
 | `homelab_nodeList` | List all managed nodes and connection status |
 | `homelab_nodeExec` | Execute a command on a specific node (requires confirm=true) |
 | `homelab_nodeStatus` | Get system status for a specific node |

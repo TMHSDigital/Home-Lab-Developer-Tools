@@ -57,7 +57,8 @@ Add this to your MCP config's `env` block. The default node (from `HOMELAB_PI_*`
 3. Compare status across nodes in one call with `node: "all"`. `homelab_nodeStatus`,
    `homelab_piStatus`, `homelab_serviceHealth`, `homelab_backupStatus`,
    `homelab_aptUpgradable`, `homelab_certList`, `homelab_diskUsage`,
-   `homelab_ufwStatus`, `homelab_kernelInfo` and `homelab_healthCheck` then query
+   `homelab_ufwStatus`, `homelab_kernelInfo`, `homelab_systemdServices` and
+   `homelab_healthCheck` then query
    every node in parallel and return one section per node, with an error line for
    nodes that are offline or fail. State-changing tools always take a single node.
 

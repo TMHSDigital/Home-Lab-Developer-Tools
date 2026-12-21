@@ -1,8 +1,9 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { execSSH, errorResponse, nodeSetting, TIMEOUTS } from "../utils/ssh-api.js";
+import { execSSH, errorResponse, TIMEOUTS } from "../utils/ssh-api.js";
 import { nodeParam } from "../utils/node-param.js";
 import { confirmParam, confirmCancelled } from "../utils/confirm-param.js";
 import { destructive } from "../utils/annotations.js";
+import { requiredPathSetting } from "../utils/path-setting.js";
 
 const inputSchema = {
   ...nodeParam,
@@ -10,17 +11,10 @@ const inputSchema = {
 };
 
 export const DEFAULT_BACKUP_SCRIPT = "/opt/backup/backup.sh";
-const SCRIPT_RE = /^\/[A-Za-z0-9._\/-]+$/;
 
 /** Backup script for a node (HOMELAB_BACKUP_SCRIPT, per-node overridable). */
 export function backupScript(node?: string): string {
-  const script = nodeSetting(node, "HOMELAB_BACKUP_SCRIPT") || DEFAULT_BACKUP_SCRIPT;
-  if (!SCRIPT_RE.test(script)) {
-    throw new Error(
-      "HOMELAB_BACKUP_SCRIPT must be an absolute path on the node (letters, digits, '.', '_', '-', '/').",
-    );
-  }
-  return script;
+  return requiredPathSetting(node, "HOMELAB_BACKUP_SCRIPT", DEFAULT_BACKUP_SCRIPT);
 }
 
 // Check for the script separately so "not found" is only reported when it is

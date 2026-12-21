@@ -6,6 +6,7 @@ import { nodeParam } from "../utils/node-param.js";
 import { backupRepo } from "../utils/config.js";
 import { completeJson } from "../utils/json-output.js";
 import { READ_ONLY } from "../utils/annotations.js";
+import { summarizeSnapshots } from "../utils/snapshots.js";
 
 const inputSchema = {
   ...nodeParam,
@@ -22,34 +23,7 @@ const inputSchema = {
     .describe("Maximum number of snapshots to return, newest first (default 20, max 200)"),
 };
 
-const snapshotSchema = z.object({
-  short_id: z.string().optional(),
-  id: z.string().optional(),
-  time: z.string(),
-  hostname: z.string().optional(),
-  paths: z.array(z.string()).optional(),
-  tags: z.array(z.string()).nullish(),
-});
-
-/** Newest `count` snapshots as one compact JSON object per line. */
-export function summarizeSnapshots(json: string, count: number): string {
-  const snapshots = z.array(snapshotSchema).parse(JSON.parse(json) ?? []);
-  const newest = [...snapshots].sort((a, b) => Date.parse(b.time) - Date.parse(a.time)).slice(0, count);
-  const lines = newest.map((s) =>
-    JSON.stringify({
-      id: s.short_id ?? s.id?.slice(0, 8),
-      time: s.time,
-      host: s.hostname,
-      paths: s.paths ?? [],
-      tags: s.tags ?? [],
-    }),
-  );
-  const header =
-    snapshots.length > newest.length
-      ? `Showing the newest ${newest.length} of ${snapshots.length} snapshots. Raise count or add filters to see more.`
-      : `${snapshots.length} snapshot${snapshots.length === 1 ? "" : "s"}, newest first.`;
-  return [header, ...lines].join("\n");
-}
+export { summarizeSnapshots };
 
 export function register(server: McpServer): void {
   server.registerTool(

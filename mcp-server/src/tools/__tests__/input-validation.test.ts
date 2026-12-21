@@ -515,12 +515,16 @@ describe("input validation schemas", () => {
     });
   });
 
-  describe("npmCerts (no params)", () => {
+  describe("npmCerts (warnDays)", () => {
     const schema = schemaOf("npmCerts");
 
-    it("accepts empty input", () => {
-      const result = schema.parse({});
-      expect(result).toEqual({});
+    it("accepts empty input and defaults warnDays to 21", () => {
+      expect(schema.parse({})).toEqual({ warnDays: 21 });
+    });
+
+    it("rejects warnDays outside 1-365", () => {
+      expect(schema.safeParse({ warnDays: 0 }).success).toBe(false);
+      expect(schema.safeParse({ warnDays: 366 }).success).toBe(false);
     });
   });
 
@@ -968,12 +972,16 @@ describe("input validation schemas", () => {
     });
   });
 
-  describe("certList (no params)", () => {
+  describe("certList (warnDays)", () => {
     const schema = schemaOf("certList");
 
-    it("accepts empty input", () => {
-      const result = schema.parse({});
-      expect(result).toEqual({});
+    it("accepts empty input and defaults warnDays to 21", () => {
+      expect(schema.parse({})).toEqual({ warnDays: 21 });
+    });
+
+    it("rejects warnDays outside 1-365", () => {
+      expect(schema.safeParse({ warnDays: 0 }).success).toBe(false);
+      expect(schema.safeParse({ warnDays: 366 }).success).toBe(false);
     });
   });
 

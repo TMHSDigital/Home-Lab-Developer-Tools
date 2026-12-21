@@ -43,11 +43,8 @@ import { register as backupList } from "../backupList.js";
 import { register as backupDiff, limitDiff } from "../backupDiff.js";
 import { register as backupRestore } from "../backupRestore.js";
 import { register as volumeBackup } from "../volumeBackup.js";
-import {
-  register as adguardFilterToggle,
-  buildSetUrlPayload,
-  shellQuote,
-} from "../adguardFilterToggle.js";
+import { register as adguardFilterToggle, buildSetUrlPayload } from "../adguardFilterToggle.js";
+import { shellQuote } from "../../utils/shell.js";
 
 const mockExecSSH = vi.mocked(execSSH);
 useSSHMock(mockExecSSH, { nas: { host: "nas.local" } });
@@ -873,6 +870,23 @@ describe("systemdServices", () => {
   it.each([1, 4])("keeps exit %i for a requested unit as an error", async (code) => {
     mockExecSSH.mockRejectedValueOnce(new CommandFailedError("systemctl status", code, "status unavailable"));
     expect((await handlerOf(systemdServices)({ unit: "missing.service" })).isError).toBe(true);
+  });
+
+  it.each([
+    [{}, "systemctl list-units --type=service --no-pager 2>&1"],
+    [{ state: "failed" }, "systemctl list-units --type=service --state=failed --no-pager 2>&1"],
+    [{ type: "socket", state: "all" }, "systemctl list-units --type=socket --all --no-pager 2>&1"],
+    [{ type: "timer" }, "systemctl list-timers --all --no-pager 2>&1"],
+    [{ type: "timer", state: "failed" }, "systemctl list-timers --state=failed --no-pager 2>&1"],
+    [{ unit: "restic-backup.timer", state: "failed" }, "systemctl status 'restic-backup.timer' --no-pager 2>&1"],
+  ])("builds the command for %j", async (args, expected) => {
+    mockExecSSH.mockResolvedValueOnce("ok");
+    await invoke("systemdServices", args);
+    expect(cmd()).toBe(expected);
+  });
+
+  it("rejects a unit name outside the systemd character set", async () => {
+    await expect(invoke("systemdServices", { unit: "x'; reboot; '" })).rejects.toThrow(/Unit names/);
   });
 
   it("does not suppress exit 3 when listing units", async () => {

@@ -5,7 +5,9 @@ import { nodeParam } from "../utils/node-param.js";
 import { confirmParam, confirmCancelled } from "../utils/confirm-param.js";
 import { destructive } from "../utils/annotations.js";
 
-export const UNIT_RE = /^[A-Za-z0-9@._:-]+$/;
+import { UNIT_RE, UNIT_RE_MESSAGE } from "../utils/shell.js";
+
+export { UNIT_RE };
 
 const ACTIONS = ["start", "stop", "restart", "reload", "enable", "disable"] as const;
 type Action = (typeof ACTIONS)[number];
@@ -19,7 +21,7 @@ const inputSchema = {
     .string()
     .min(1)
     .max(256)
-    .regex(UNIT_RE, "Unit names may contain only letters, digits, '@', '.', '_', ':' and '-'")
+    .regex(UNIT_RE, UNIT_RE_MESSAGE)
     .describe("systemd unit name (e.g. smbd, cockpit.socket, restic-backup.timer)"),
   action: z.enum(ACTIONS).describe("What to do with the unit"),
   ...confirmParam,
