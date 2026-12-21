@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Skip releases for development dependency and lockfile-only changes.
+
+### Fixed
+
 - Every workflow job has a 30-minute timeout, and the link check fails on broken links and holds only `contents: read` instead of an unused `issues: write` (#234).
 
 ## [0.29.1] - 2026-12-21
