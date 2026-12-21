@@ -42,9 +42,9 @@ Optional:
 
 ### Review Update History
 
-1. Run `homelab_aptHistory` to see recent package operations.
+1. Run `homelab_aptHistory` to see recent package operations. Each line starts with its transaction's `Start-Date`.
 2. Look for patterns -- frequent updates to the same package may indicate instability.
-3. Check if security updates are being applied in a timely manner.
+3. Compare the newest `Start-Date` with today to judge whether security updates are applied in a timely manner.
 
 ### Apply Updates
 
@@ -102,7 +102,7 @@ Unattended-Upgrade::Mail "root";
 
    *Calls `homelab_aptHistory` with lines 20*
 
-   Last update was 5 days ago. The security updates should be applied soon.
+   The newest entry reads `Start-Date: 2026-12-16  03:12:44 | Upgrade: ...`, so the last update ran 5 days ago. The security updates should be applied soon.
 
 3. Let me check the kernel version too.
 
@@ -119,7 +119,7 @@ Unattended-Upgrade::Mail "root";
 
 - `homelab_aptUpgradable` -- check available updates without modifying the system
 - `homelab_aptUpdate` -- refresh package index and optionally apply upgrades
-- `homelab_aptHistory` -- review recent install/upgrade/remove operations
+- `homelab_aptHistory` -- review dated install, upgrade, remove and purge operations
 - `homelab_kernelInfo` -- check running vs installed kernel to determine reboot need
 - `homelab_systemdServices` -- check unattended-upgrades status or review timers
 

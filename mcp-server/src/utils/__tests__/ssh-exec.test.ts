@@ -187,6 +187,17 @@ describe("execSSH with a mocked SSH client", () => {
     },
   );
 
+  it("names the failing registry node in authentication and connection hints", async () => {
+    vi.stubEnv("HOMELAB_NODES", JSON.stringify({ nas: { host: "nas.test", user: "reader" } }));
+    for (const message of ["authentication failed", "connect ECONNREFUSED"]) {
+      state.behavior = { connectError: new Error(message) };
+      const err = await execSSH("echo ok", "nas").catch((e) => e);
+      const text = errorResponse(err).content[0].text;
+      expect(text).toContain("reader@nas.test");
+      expect(text).toContain('"nas" entry in HOMELAB_NODES');
+    }
+  });
+
   it("maps other client errors to SSHError", async () => {
     state.behavior = { connectError: new Error("Handshake failed") };
     const err = await execSSH("echo ok").catch((e) => e);

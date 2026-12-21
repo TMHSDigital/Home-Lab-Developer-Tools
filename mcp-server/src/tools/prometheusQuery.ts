@@ -30,12 +30,13 @@ const inputSchema = {
  * valid JSON; a "note" field says how many series were left out.
  */
 export function limitSeries(json: string, limit: number): string {
-  let body: { data?: { result?: unknown } } & Record<string, unknown>;
+  let body: { data?: { result?: unknown; resultType?: string } } & Record<string, unknown>;
   try {
     body = JSON.parse(json);
   } catch {
     return json;
   }
+  if (body?.data?.resultType !== "vector" && body?.data?.resultType !== "matrix") return json;
   const result = body?.data?.result;
   if (!Array.isArray(result) || result.length <= limit) return json;
   body.data!.result = result.slice(0, limit);

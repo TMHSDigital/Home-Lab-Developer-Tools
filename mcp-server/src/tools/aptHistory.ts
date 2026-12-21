@@ -16,7 +16,7 @@ const inputSchema = {
     .describe("Number of recent history entries to return"),
 };
 
-const PATTERN = "'(Install|Upgrade|Remove|Commandline)'";
+const PATTERN = "'(Start-Date|Install|Upgrade|Remove|Purge|Downgrade|Reinstall|Commandline):'";
 
 /**
  * Emit history oldest-to-newest so `tail` keeps the most recent entries:
@@ -28,6 +28,7 @@ export function buildAptHistoryCommand(lines: number): string {
     `{ ls -1v /var/log/apt/history.log.*.gz 2>/dev/null | tac | ` +
     `xargs -r zgrep -hE ${PATTERN} 2>/dev/null; ` +
     `grep -hE ${PATTERN} /var/log/apt/history.log 2>/dev/null; } ` +
+    `| awk '/^Start-Date:/ {date=$0; next} /./ {print date " | " $0}' ` +
     `| tail -n ${lines}`
   );
 }
@@ -36,7 +37,7 @@ export function register(server: McpServer): void {
   server.registerTool(
     "homelab_aptHistory",
     {
-      description: "Show recent apt install, upgrade, and remove history",
+      description: "Show dated apt history: install, upgrade, remove, purge, downgrade, reinstall",
       inputSchema,
       annotations: READ_ONLY,
     },

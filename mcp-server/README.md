@@ -50,7 +50,7 @@ MCP (Model Context Protocol) server for home lab operations. Connects to a Raspb
 | Notifications | `homelab_ntfySend` | Send a push notification via Ntfy |
 | Notifications | `homelab_ntfyTopics` | List Ntfy topics and recent messages |
 | OS | `homelab_aptUpgradable` | List upgradable packages with version details |
-| OS | `homelab_aptHistory` | Show recent apt install/upgrade/remove history |
+| OS | `homelab_aptHistory` | Show dated apt history: install, upgrade, remove, purge, downgrade, reinstall |
 | OS | `homelab_kernelInfo` | Kernel version, boot parameters, loaded modules |
 | OS | `homelab_systemdServices` | List systemd units or get status of a specific unit |
 | OS | `homelab_systemdControl` | Start, stop, restart, reload, enable or disable a systemd unit (requires confirm=true) |

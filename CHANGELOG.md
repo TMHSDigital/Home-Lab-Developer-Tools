@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A devDependency or lockfile-only change on main no longer publishes a release; a runtime dependency change still does (#212).
+- SSH connection and authentication errors name the failing `user@host`, and for a `HOMELAB_NODES` node point at that node's entry instead of the `HOMELAB_PI_*` settings (#207).
+- `homelab_aptHistory` prefixes each entry with its transaction's `Start-Date` and includes `Purge`, `Downgrade` and `Reinstall` operations (#222).
+- Structure tests check that every skill's `tools` frontmatter and every `homelab_*` name in a skill body is a real tool, and drop two substring tests that could not fail (#211).
+- `MCP Server CI` runs on every PR, and the release workflow runs its build and tests on every push to main, so docs-only changes that break the doc assertions fail (#197).
+- `homelab_prometheusQuery` applies `limit` only to vector and matrix results, so scalar and string results keep their value (#223).
+- The stale workflow no longer marks or closes pull requests, so Dependabot updates stay open, and its exempt lists no longer name labels the repo lacks (#230).
 - Every workflow job has a 30-minute timeout, and the link check fails on broken links and holds only `contents: read` instead of an unused `issues: write` (#234).
 
 ## [0.29.1] - 2026-12-21
