@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Run documentation consistency checks on every PR (#197).
 - Preserve scalar and string Prometheus query results (#223).
 - Keep pull requests open in the stale workflow (#230).
 
