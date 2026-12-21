@@ -23,7 +23,7 @@ const inputSchema = {
     .number()
     .int()
     .positive()
-    .max(5000)
+    .max(1000)
     .optional()
     .default(50)
     .describe("Number of journal lines to return"),

@@ -99,6 +99,7 @@ Optional:
 
 ## Common Pitfalls
 
+- **Unrotated container logs** -- with Docker's default `json-file` driver and no `max-size`, `docker logs --since` still reads each log file from the start, so searches slow down as logs grow. Set `"log-opts": {"max-size": "10m", "max-file": "3"}` in `/etc/docker/daemon.json` (or `logging:` per service in compose) and recreate the containers.
 - Journal entries rotate; very old logs may not be available depending on journald retention settings
 - Container log drivers other than `json-file` or `journald` may not support `docker logs`
 - Grep patterns with special characters need proper escaping
