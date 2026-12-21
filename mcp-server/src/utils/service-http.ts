@@ -3,7 +3,8 @@
  * node: port and credential lookup (per-node overridable via HOMELAB_NODES
  * env), Nginx Proxy Manager login, and curl exit-code mapping.
  */
-import { execSSH, errorResponse, nodeSetting } from "./ssh-api.js";
+import { execSSH, nodeSetting } from "./ssh-api.js";
+import { errorResponse } from "./response.js";
 import { CommandFailedError } from "./errors.js";
 import { shellQuote } from "./shell.js";
 

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { execSSH, errorResponse } from "../utils/ssh-api.js";
+import { execSSH } from "../utils/ssh-api.js";
+import { errorResponse } from "../utils/response.js";
 import { fanOut, nodeOrAllParam } from "../utils/fan-out.js";
 import { CommandFailedError } from "../utils/errors.js";
 import { READ_ONLY } from "../utils/annotations.js";

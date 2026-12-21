@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { errorResponse, listNodes } from "./ssh-api.js";
+import { listNodes } from "./ssh-api.js";
+import { errorResponse } from "./response.js";
 import { DryRunError } from "./errors.js";
 
 /** Value of `node` that runs a read-only tool on every registered node. */

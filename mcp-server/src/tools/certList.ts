@@ -1,5 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { execSSH, errorResponse } from "../utils/ssh-api.js";
+import { execSSH } from "../utils/ssh-api.js";
+import { errorResponse } from "../utils/response.js";
 import { CommandFailedError } from "../utils/errors.js";
 import { SERVICES, servicePort, npmGet } from "../utils/service-http.js";
 import { fanOut, nodeOrAllParam } from "../utils/fan-out.js";

@@ -1,5 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { execSSH, errorResponse, getNodeConfig } from "../utils/ssh-api.js";
+import { execSSH, getNodeConfig } from "../utils/ssh-api.js";
+import { errorResponse } from "../utils/response.js";
 import { nodeParam } from "../utils/node-param.js";
 import { READ_ONLY } from "../utils/annotations.js";
 

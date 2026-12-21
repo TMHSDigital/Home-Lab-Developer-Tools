@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { execSSH, errorResponse, TIMEOUTS } from "../utils/ssh-api.js";
+import { execSSH, TIMEOUTS } from "../utils/ssh-api.js";
+import { errorResponse } from "../utils/response.js";
 import { nodeParam } from "../utils/node-param.js";
 import { confirmParam, confirmCancelled } from "../utils/confirm-param.js";
 import { buildComposeCommand, buildServiceCommand, buildStackCommand, SERVICE_NAME_RE } from "../utils/compose.js";

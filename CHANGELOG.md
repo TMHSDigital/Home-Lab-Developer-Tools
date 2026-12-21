@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Handler tests parse arguments with each tool's input schema, as the server does, and a dry-run sweep checks that no tool plans a command containing `undefined` (#195).
 - The compose stack and restic scripts run under `sh` with stub binaries instead of being checked by substring (#196).
+- `errorResponse` moved to `utils/response.ts`, output buffering to `utils/output.ts` (one shared `TRUNCATION_MARKER`) and the command guard to `utils/command-guard.ts`; `ssh-api.ts` re-exports them. Tools import `errorResponse` from `response.ts`, and tests share one capture helper (#209).
 
 ## [0.31.1] - 2026-12-21
 

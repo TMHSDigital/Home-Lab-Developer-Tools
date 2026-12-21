@@ -1,5 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { execSSH, listNodes, errorResponse } from "../utils/ssh-api.js";
+import { execSSH, listNodes } from "../utils/ssh-api.js";
+import { errorResponse } from "../utils/response.js";
 import { READ_ONLY } from "../utils/annotations.js";
 import { DryRunError } from "../utils/errors.js";
 
