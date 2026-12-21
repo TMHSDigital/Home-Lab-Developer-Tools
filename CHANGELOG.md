@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Include transaction dates and additional apt operations (#222).
 - Validate skill tool references in structure tests (#211).
 - Run documentation consistency checks on every PR (#197).
 - Preserve scalar and string Prometheus query results (#223).
