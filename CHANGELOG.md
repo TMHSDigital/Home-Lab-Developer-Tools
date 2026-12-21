@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.29.2] - 2026-12-21
+
 ### Fixed
 
 - A devDependency or lockfile-only change on main no longer publishes a release; a runtime dependency change still does (#212).
