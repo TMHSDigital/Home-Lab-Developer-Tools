@@ -1,4 +1,6 @@
 import { nodeSetting } from "./ssh-api.js";
+import { shellQuote } from "./shell.js";
+import { requiredPathSetting } from "./path-setting.js";
 
 /**
  * Shared compose file selection for composeUp, composeDown, composePull and
@@ -36,8 +38,9 @@ const SINGLE_FILE_FALLBACKS = [
 /** Allowed characters for file names configured via HOMELAB_COMPOSE_FILES. */
 const COMPOSE_FILE_RE = /^[A-Za-z0-9._/-]+$/;
 
+/** The compose directory for a node, validated (HOMELAB_COMPOSE_DIR). */
 export function composeDir(node?: string): string {
-  return nodeSetting(node, "HOMELAB_COMPOSE_DIR") || DEFAULT_COMPOSE_DIR;
+  return requiredPathSetting(node, "HOMELAB_COMPOSE_DIR", DEFAULT_COMPOSE_DIR);
 }
 
 /** Parse HOMELAB_COMPOSE_FILES; returns null when unset or empty. */
@@ -85,7 +88,7 @@ function discoverySnippet(dir: string): string {
  */
 export function buildComposeCommand(action: string, node?: string): string {
   const dir = composeDir(node);
-  const cd = `cd ${dir} || exit 1`;
+  const cd = `cd ${shellQuote(dir)} || exit 1`;
 
   const configured = configuredComposeFiles(node);
   if (configured) {
@@ -126,7 +129,7 @@ export function buildStackCommand(actions: string[], stacks: string[], node?: st
   const includeBase = stacks.includes("compose.base.yml");
 
   return [
-    `cd ${dir} || exit 1`,
+    `cd ${shellQuote(dir)} || exit 1`,
     filesSnippet,
     `for s in ${stacks.join(" ")}; do case "$files " in *" -f $s "*) ;; *) files="$files -f $s";; esac; done`,
     includeBase

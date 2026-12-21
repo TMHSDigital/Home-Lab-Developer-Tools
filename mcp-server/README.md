@@ -40,7 +40,7 @@ MCP (Model Context Protocol) server for home lab operations. Connects to a Raspb
 | DNS/Proxy | `homelab_adguardRewrites` | List local DNS rewrite records |
 | DNS/Proxy | `homelab_adguardRewriteSet` | Add or delete a DNS rewrite (requires confirm=true) |
 | DNS/Proxy | `homelab_npmProxyHosts` | List NPM proxy host configs |
-| DNS/Proxy | `homelab_npmCerts` | List SSL certificates and expiry |
+| DNS/Proxy | `homelab_npmCerts` | List SSL certificates and expiry (EXPIRED/EXPIRING/OK verdict) |
 | Security | `homelab_ufwStatus` | List UFW firewall rules and status |
 | Security | `homelab_fail2banStatus` | List fail2ban jails and banned IPs |
 | Security | `homelab_openPorts` | Scan listening TCP ports and map to processes |
@@ -54,9 +54,9 @@ MCP (Model Context Protocol) server for home lab operations. Connects to a Raspb
 | OS | `homelab_kernelInfo` | Kernel version, reboot-required flag, installed kernels, boot parameters, loaded modules |
 | OS | `homelab_systemdServices` | List systemd units (all, failed or running), timer schedules, or one unit's status |
 | OS | `homelab_systemdControl` | Start, stop, restart, reload, enable or disable a systemd unit (requires confirm=true) |
-| Certificates | `homelab_certCheck` | Check SSL certificate expiry, issuer, and fingerprint |
+| Certificates | `homelab_certCheck` | Check SSL certificate expiry, issuer, and fingerprint (EXPIRED/EXPIRING/OK verdict) |
 | Certificates | `homelab_certRenew` | Trigger Let's Encrypt certificate renewal (requires confirm=true) |
-| Certificates | `homelab_certList` | List all managed certificates from certbot and NPM |
+| Certificates | `homelab_certList` | List all managed certificates from certbot and NPM (EXPIRED/EXPIRING/OK verdict) |
 | Multi-Node | `homelab_nodeList` | List all managed nodes and connection status |
 | Multi-Node | `homelab_nodeExec` | Execute a command on a specific node (requires confirm=true) |
 | Multi-Node | `homelab_nodeStatus` | Get system status for a specific node |

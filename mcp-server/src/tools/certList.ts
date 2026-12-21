@@ -5,8 +5,9 @@ import { SERVICES, servicePort, npmGet } from "../utils/service-http.js";
 import { fanOut, nodeOrAllParam } from "../utils/fan-out.js";
 import { READ_ONLY } from "../utils/annotations.js";
 import { completeJson } from "../utils/json-output.js";
+import { certVerdict, parseCertbot, parseNpmCerts, warnDaysParam, type CertExpiry } from "../utils/cert-verdict.js";
 
-const inputSchema = { ...nodeOrAllParam };
+const inputSchema = { ...nodeOrAllParam, ...warnDaysParam };
 
 const CERTBOT_MISSING = "__CERTBOT_NOT_INSTALLED__";
 
@@ -14,7 +15,7 @@ export function register(server: McpServer): void {
   server.registerTool(
     "homelab_certList",
     {
-      description: "List all managed SSL certificates from certbot and Nginx Proxy Manager",
+      description: "List all managed SSL certificates from certbot and Nginx Proxy Manager. The first lines are an EXPIRED/EXPIRING/OK verdict per certificate, soonest first",
       inputSchema,
       annotations: READ_ONLY,
     },
@@ -22,6 +23,7 @@ export function register(server: McpServer): void {
       fanOut(input.node, async (node) => {
         const args = { ...input, node };
         const sections: string[] = [];
+        const expiries: CertExpiry[] = [];
 
         try {
           // One round trip: check for certbot and list certificates together.
@@ -34,6 +36,7 @@ export function register(server: McpServer): void {
           if (certbotOutput.trim() === CERTBOT_MISSING) {
             sections.push("=== Certbot ===\nNot installed. Skipping.");
           } else {
+            expiries.push(...parseCertbot(certbotOutput));
             sections.push("=== Certbot Certificates ===\n" + certbotOutput);
           }
         } catch (error) {
@@ -47,6 +50,7 @@ export function register(server: McpServer): void {
         try {
           const npmPort = servicePort(SERVICES.npm, args.node);
           const certsOutput = completeJson(await npmGet("/nginx/certificates", npmPort, args.node));
+          expiries.push(...parseNpmCerts(certsOutput));
           sections.push("\n=== Nginx Proxy Manager Certificates ===\n" + certsOutput);
         } catch (error) {
           const reason =
@@ -61,7 +65,9 @@ export function register(server: McpServer): void {
           );
         }
 
-        return { content: [{ type: "text" as const, text: sections.join("\n") }] };
+        const verdict = certVerdict(expiries, args.warnDays ?? 21);
+        const text = (verdict ? `${verdict}\n\n` : "") + sections.join("\n");
+        return { content: [{ type: "text" as const, text }] };
       }),
   );
 }
