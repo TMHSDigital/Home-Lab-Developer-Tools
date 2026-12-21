@@ -7,11 +7,24 @@ import { READ_ONLY } from "../utils/annotations.js";
 
 const inputSchema = { ...nodeOrAllParam };
 
+/**
+ * Whether a reboot is pending: the flag file Debian's kernel and
+ * unattended-upgrades hooks write, plus every installed kernel's module
+ * directory next to the running release, so a newer kernel of the same
+ * flavor shows up even where nothing wrote the flag.
+ */
+export const REBOOT_REQUIRED_COMMAND =
+  "if [ -f /var/run/reboot-required ]; then echo 'YES: /var/run/reboot-required is present'; " +
+  "cat /var/run/reboot-required.pkgs 2>/dev/null; " +
+  "else echo 'no: /var/run/reboot-required is absent'; fi";
+
+export const INSTALLED_KERNELS_COMMAND = 'echo "running: $(uname -r)"; ls -1 /lib/modules';
+
 export function register(server: McpServer): void {
   server.registerTool(
     "homelab_kernelInfo",
     {
-      description: "Show kernel version, boot parameters, and loaded modules",
+      description: "Show kernel version, whether a reboot is required, installed kernels, boot parameters, and loaded modules",
       inputSchema,
       annotations: READ_ONLY,
     },
@@ -21,6 +34,8 @@ export function register(server: McpServer): void {
         try {
           const cmd = sectionScript([
             ["Kernel", "uname -a"],
+            ["Reboot Required", REBOOT_REQUIRED_COMMAND],
+            ["Installed Kernels", INSTALLED_KERNELS_COMMAND],
             ["Boot Parameters", "cat /proc/cmdline"],
             ["Loaded Modules (top 30)", "lsmod | head -31"],
           ]);

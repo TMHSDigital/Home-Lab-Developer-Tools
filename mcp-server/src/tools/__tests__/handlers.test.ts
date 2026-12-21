@@ -1274,6 +1274,8 @@ describe("OS and log handlers", () => {
     mockExecSSH.mockResolvedValueOnce(output);
     const result = await invoke("kernelInfo", { node: "nas" });
     expect(cmd()).toContain("uname -a");
+    expect(cmd()).toContain("/var/run/reboot-required");
+    expect(cmd()).toContain("ls -1 /lib/modules");
     expect(cmd()).toContain("cat /proc/cmdline");
     expect(cmd()).toContain("lsmod | head -31");
     expect(mockExecSSH.mock.calls[0][1]).toBe("nas");

@@ -266,7 +266,7 @@ Add to your Cursor MCP config (`.cursor/mcp.json`):
 |---|---|
 | `homelab_aptUpgradable` | List upgradable packages with version details |
 | `homelab_aptHistory` | Show dated apt history: install, upgrade, remove, purge, downgrade, reinstall |
-| `homelab_kernelInfo` | Kernel version, boot parameters, loaded modules |
+| `homelab_kernelInfo` | Kernel version, reboot-required flag, installed kernels, boot parameters, loaded modules |
 | `homelab_systemdServices` | List systemd units or get status of a specific unit |
 | `homelab_systemdControl` | Start, stop, restart, reload, enable or disable a systemd unit (requires confirm=true) |
 

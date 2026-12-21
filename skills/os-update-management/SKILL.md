@@ -50,7 +50,7 @@ Optional:
 
 1. Run `homelab_aptUpgradable` to review pending updates.
 2. After the user approves, run `homelab_aptUpdate` with `upgrade: true` and `confirm: true` to apply all pending updates (without `confirm: true` the upgrade is cancelled).
-3. Run `homelab_kernelInfo` to check if a kernel update requires a reboot.
+3. Run `homelab_kernelInfo` and read its Reboot Required section (the `/var/run/reboot-required` flag and the packages that set it) and its Installed Kernels section (the running release next to every kernel in `/lib/modules`).
 4. If reboot needed, check running services with `homelab_systemdServices` before scheduling.
 
 ### Configure Unattended Upgrades
@@ -73,8 +73,7 @@ Unattended-Upgrade::Mail "root";
 
 ### Schedule Maintenance Reboots
 
-1. Check if a reboot is pending: look for `/var/run/reboot-required`
-2. Check `homelab_kernelInfo` -- if running kernel differs from installed, reboot is needed
+1. Call `homelab_kernelInfo`. A reboot is pending if Reboot Required says YES, or if Installed Kernels lists a newer version of the running kernel's flavor (for example a newer `-rpi-2712` next to the running one)
 3. Use `homelab_systemdServices` with `type: "timer"` to review existing timers
 4. Create a systemd timer for scheduled reboots during low-traffic hours
 
@@ -108,7 +107,7 @@ Unattended-Upgrade::Mail "root";
 
    *Calls `homelab_kernelInfo`*
 
-   Running kernel 6.6.31 -- this matches the installed version, so no kernel update pending.
+   Reboot Required says no, and Installed Kernels lists only the running 6.12.47+rpt-rpi-2712 for this flavor, so no reboot is pending.
 
    Recommendations:
    - Apply the 3 security updates soon with `homelab_aptUpdate` (upgrade: true, confirm: true) once you approve
@@ -120,7 +119,7 @@ Unattended-Upgrade::Mail "root";
 - `homelab_aptUpgradable` -- check available updates without modifying the system
 - `homelab_aptUpdate` -- refresh package index and optionally apply upgrades
 - `homelab_aptHistory` -- review dated install, upgrade, remove and purge operations
-- `homelab_kernelInfo` -- check running vs installed kernel to determine reboot need
+- `homelab_kernelInfo` -- reboot-required flag and installed kernels next to the running one
 - `homelab_systemdServices` -- check unattended-upgrades status or review timers
 
 ## Common Pitfalls
