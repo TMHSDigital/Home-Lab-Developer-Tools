@@ -635,6 +635,83 @@ describe("input validation schemas", () => {
     });
   });
 
+  describe("backupForget", () => {
+    const schema = schemaOf("backupForget");
+
+    it("defaults prune on and dryRun off, and requires confirm", () => {
+      const parsed = schema.parse({ keepDaily: 7, confirm: false });
+      expect(parsed.prune).toBe(true);
+      expect(parsed.dryRun).toBe(false);
+      expect(() => schema.parse({ keepDaily: 7 })).toThrow();
+    });
+
+    it("rejects non-positive or fractional keep counts and empty filters", () => {
+      for (const bad of [{ keepLast: 0 }, { keepDaily: -1 }, { keepWeekly: 1.5 }, { tag: "" }, { host: "" }]) {
+        expect(() => schema.parse({ ...bad, confirm: true }), JSON.stringify(bad)).toThrow();
+      }
+    });
+  });
+
+  describe("containerInspect", () => {
+    const schema = schemaOf("containerInspect");
+
+    it("requires a container name", () => {
+      expect(schema.parse({ service: "grafana" }).service).toBe("grafana");
+      expect(() => schema.parse({})).toThrow();
+      expect(() => schema.parse({ service: "" })).toThrow();
+    });
+  });
+
+  describe("composeConfig", () => {
+    const schema = schemaOf("composeConfig");
+
+    it("defaults findings on and validates service names", () => {
+      expect(schema.parse({}).findings).toBe(true);
+      expect(schema.parse({ services: ["grafana"] }).services).toEqual(["grafana"]);
+      for (const bad of [[], [""], ["a b"], ["x;reboot"], ["-rm"]]) {
+        expect(() => schema.parse({ services: bad }), JSON.stringify(bad)).toThrow();
+      }
+    });
+  });
+
+  describe("compose services", () => {
+    it("composePull and composeUp accept valid service names only", () => {
+      expect(schemaOf("composePull").parse({ services: ["grafana", "node-exporter"] }).services).toHaveLength(2);
+      expect(() => schemaOf("composePull").parse({ services: ["$(id)"] })).toThrow();
+      expect(() => schemaOf("composeUp").parse({ services: ["a b"], confirm: true })).toThrow();
+      expect(() => schemaOf("composeUp").parse({ services: [], confirm: true })).toThrow();
+    });
+  });
+
+  describe("dockerPrune", () => {
+    const schema = schemaOf("dockerPrune");
+
+    it("defaults to dangling images and accepts known targets and an age", () => {
+      expect(schema.parse({ confirm: false }).targets).toEqual(["dangling"]);
+      expect(schema.parse({ targets: ["images", "buildCache"], until: "7d", confirm: true }).until).toBe("7d");
+    });
+
+    it("never accepts volumes, an empty list or a malformed age", () => {
+      expect(() => schema.parse({ targets: ["volumes"], confirm: true })).toThrow();
+      expect(() => schema.parse({ targets: [], confirm: true })).toThrow();
+      expect(() => schema.parse({ until: "last week", confirm: true })).toThrow();
+    });
+  });
+
+  describe("prometheusQuery range", () => {
+    const schema = schemaOf("prometheusQuery");
+
+    it("accepts start, end and step, and summarizes by default", () => {
+      const parsed = schema.parse({ query: "up", start: "24h", end: "1h", step: "5m" });
+      expect(parsed.summarize).toBe(true);
+    });
+
+    it("rejects malformed range values", () => {
+      expect(() => schema.parse({ query: "up", start: "yesterday" })).toThrow();
+      expect(() => schema.parse({ query: "up", start: "24h", step: "5 minutes" })).toThrow();
+    });
+  });
+
   describe("backupCheck", () => {
     const schema = schemaOf("backupCheck");
 

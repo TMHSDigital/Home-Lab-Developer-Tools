@@ -3,6 +3,7 @@ name: storage-management
 description: Manage Samba shares, Syncthing file sync, Docker volumes, and disk space on the Raspberry Pi.
 tools:
   - homelab_diskUsage
+  - homelab_dockerPrune
   - homelab_volumeBackup
   - homelab_journalLogs
   - homelab_nodeExec
@@ -70,11 +71,8 @@ Use this skill when the user wants to:
      - Bind mounts: map host paths directly, used in compose stacks at `/opt/homelab/docker/<service>/`.
    - Prefer bind mounts for config that needs to be version-controlled or backed up with standard tools.
 5. **Cleanup strategies**:
-   - Remove unused Docker resources:
-     ```bash
-     docker system prune -af --volumes
-     ```
-   - Remove only dangling images: `docker image prune -f`
+   - Reclaim Docker space with `homelab_dockerPrune`: `targets: ["dangling"]` (the default) removes untagged layers; add `"images"`, `"containers"`, `"buildCache"` or `"networks"` for more, and `until: "7d"` to keep anything newer. Preview with `confirm: false`, run with `confirm: true`. It never prunes volumes.
+   - Prune volumes only by hand, after `homelab_backupStatus` shows a fresh backup: `docker volume prune -f`
    - Clean apt cache: `sudo apt clean && sudo apt autoremove -y`
    - Rotate logs: configure `logrotate` for application logs or use Docker's `max-size` log option:
      ```yaml
@@ -123,6 +121,7 @@ Use this skill when the user wants to:
 | Tool | Purpose |
 |------|---------|
 | `homelab_diskUsage` | Check partition usage, identify space hogs |
+| `homelab_dockerPrune` | Remove dangling or unused images, stopped containers, build cache and networks (never volumes; `confirm: true`) |
 | `homelab_piStatus` | Overall system state including storage |
 | `homelab_serviceHealth` | Verify services after volume or share changes |
 | `homelab_composePs` | Check Syncthing and other container states |

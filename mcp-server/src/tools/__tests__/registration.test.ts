@@ -57,6 +57,8 @@ const GATED_REQUIRED = [
   "homelab_adguardRewriteSet",
   "homelab_alertSilence",
   "homelab_systemdControl",
+  "homelab_dockerPrune",
+  "homelab_backupForget",
 ];
 
 describe("tool registration", () => {

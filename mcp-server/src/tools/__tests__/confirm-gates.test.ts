@@ -38,6 +38,8 @@ const GATED: Array<[tool: string, file: string, args: Record<string, unknown>, e
   ["homelab_adguardRewriteSet", "adguardRewriteSet", { action: "add", domain: "service.home.lab", answer: "192.0.2.1" }, "/control/rewrite/add"],
   ["homelab_alertSilence", "alertSilence", { action: "expire", id: "8e6c1b9a-6d1f-4c1e-9a43-0f5d2b7a9c10" }, "-X DELETE"],
   ["homelab_systemdControl", "systemdControl", { unit: "smbd", action: "restart" }, "sudo systemctl restart 'smbd'"],
+  ["homelab_dockerPrune", "dockerPrune", { targets: ["dangling", "buildCache"] }, "docker builder prune -f"],
+  ["homelab_backupForget", "backupForget", { keepDaily: 7 }, "forget --keep-daily 7 --prune"],
 ];
 
 type Handler = (args: Record<string, unknown>) => Promise<{ content: { text: string }[] }>;

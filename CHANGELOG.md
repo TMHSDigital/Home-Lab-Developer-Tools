@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `homelab_containerInspect` explains why a container is down or restarting: state, exit code, OOMKilled, restart count and policy, the last healthcheck results, memory and CPU limits, current usage and image. It never returns environment variables. The investigate-container prompt and troubleshooting skill call it (#184).
+- `homelab_dockerPrune` reclaims space from dangling or unused images, stopped containers, build cache and unused networks, optionally only items older than `until`. It never prunes volumes and requires `confirm: true`; the storage-management skill uses it instead of `docker system prune --volumes` (#202).
+- `homelab_backupForget` applies a restic retention policy (`keepLast`, `keepDaily`, `keepWeekly`, `keepMonthly`, `keepYearly`, optional `tag` and `host`) and prunes. `dryRun: true` lists what would go; otherwise it requires `confirm: true`. A call with no keep rule is refused (#203).
+- `homelab_prometheusQuery` runs range queries: `start` (e.g. `24h` or an ISO date), optional `end` and `step` (default about 60 points, at most 11000). Results are summarized per series as min, max, avg and last with the first and last sample times; `summarize: false` returns every sample (#204).
+- `homelab_composePull` and `homelab_composeUp` take `services` to pull or recreate single services; every name is checked against `docker compose config --services` first. `homelab_composePull` now reports which images changed, with the old and new `org.opencontainers.image.version` label or image ID, so the agent can tell whether a recreate is needed (#185).
+- `homelab_composeConfig` audits the compose config deployed on the node: per service image, ports, volumes, privileges, restart policy, healthcheck, limits, logging and environment keys (values never shown), plus findings from the compose rules (no memory limit, no healthcheck, privileged, host networking, ports on all interfaces, `:latest`, weak-looking credentials) (#205).
+
 ## [0.31.1] - 2026-12-21
 
 ### Fixed

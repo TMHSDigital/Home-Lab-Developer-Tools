@@ -3,6 +3,7 @@ name: troubleshooting
 description: Debug container crashes, network connectivity issues, Pi hardware problems, and service failures.
 tools:
   - homelab_serviceLogs
+  - homelab_containerInspect
   - homelab_serviceHealth
   - homelab_piStatus
   - homelab_journalLogs
@@ -47,7 +48,7 @@ Use this skill when the user wants to:
    - Check container status with `homelab_serviceHealth` (it lists stopped containers too) -- look for `Restarting`, `Exited`, or `unhealthy`.
    - Pull logs with `homelab_serviceLogs` for the specific container.
    - Common crash causes:
-     - **OOM killed** -- check `docker inspect <container> | grep OOMKilled` and increase `mem_limit` in compose.
+     - **OOM killed** -- `homelab_containerInspect` shows `OOMKilled: YES`, exit code 137 and the memory limit; raise `mem_limit` in compose.
      - **Config error** -- bad environment variable or missing volume mount. Check compose file against service docs.
      - **Port conflict** -- another service or host process is using the same port. Check with `ss -tlnp`.
      - **Corrupt data** -- volume data corruption. Try removing the volume and redeploying (after backup).
@@ -122,6 +123,7 @@ Use this skill when the user wants to:
 | `homelab_healthCheck` | Quick pass/fail self-test of SSH, Docker and core tools |
 | `homelab_diagnostics` | Full debug bundle: OS, kernel, Docker, memory, disk, network |
 | `homelab_serviceLogs` | Pull container logs for error messages |
+| `homelab_containerInspect` | Exit code, OOMKilled, restart count, health log and limits for one container |
 | `homelab_logSearch` | Search container logs for a pattern |
 | `homelab_serviceRestart` | Restart a failed container (`docker restart`) |
 | `homelab_systemdServices` | Status of a native systemd unit (Cockpit, Samba, node_exporter) |

@@ -1088,7 +1088,7 @@ describe("composePull", () => {
     expect(command).not.toMatch(/docker compose -f compose\.base\.yml -f compose\.apps\.yml pull/);
     expect(command).toContain("if [ -f compose.base.yml ]; then");
     expect(command).toContain("else services=$(docker compose -f compose.apps.yml config --services)");
-    expect(command.endsWith("docker compose $files pull $services 2>&1")).toBe(true);
+    expect(command).toContain("docker compose $files pull $services 2>&1; }; rc=$?");
     expect(mockExecSSH.mock.calls[0][2]).toEqual({ timeoutMs: 1_800_000 });
   });
 
@@ -1109,7 +1109,7 @@ describe("composePull", () => {
   it("pulls the whole project when no stacks are given", async () => {
     mockExecSSH.mockResolvedValueOnce("pulled");
     await handlerOf(composePull)({});
-    expect(cmd().endsWith("docker compose $files pull 2>&1")).toBe(true);
+    expect(cmd()).toContain("docker compose $files pull 2>&1; }; rc=$?");
   });
 });
 
