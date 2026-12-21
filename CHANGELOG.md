@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - `homelab_aptUpgradable` reports "All packages are up to date." on a node with nothing to upgrade instead of failing with "Command exited with code 1" (#183).
+- `homelab_serviceRestart` reads the status of the exact container name, including a stopped container (it matched substrings without `docker ps -a`, so `grafana` also listed `grafana-renderer` and a container that exited after the restart showed no row). A restarted container that is not running, or is missing, is now reported as an error. The exact-name filter is shared with `homelab_serviceHealth` (#187).
 
 ## [0.29.0] - 2026-12-21
 
