@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.31.1] - 2026-12-21
+
 ### Fixed
 
 - `homelab_backupList` reduces the snapshot list on the node (newest `count` with the summary fields, via python3 when present), so a repository with thousands of snapshots no longer overflows `HOMELAB_MAX_OUTPUT_BYTES`; the header still reports the total. Its `path`, `tag` and `host` filters are now shell-quoted (#191).
