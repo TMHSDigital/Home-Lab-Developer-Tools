@@ -96,7 +96,7 @@ export function register(server: McpServer): void {
   server.registerTool(
     "homelab_uptimeKumaStatus",
     {
-      description: "Get the status of all Uptime Kuma monitors",
+      description: "Get monitor statuses from an Uptime Kuma status page",
       inputSchema,
       annotations: READ_ONLY,
     },
@@ -123,7 +123,7 @@ export function register(server: McpServer): void {
         );
         const [page, heartbeats] = output.split(`\n${SPLIT}\n`);
         if (heartbeats === undefined) throw new SyntaxError("Unexpected response from Uptime Kuma");
-        return { content: [{ type: "text" as const, text: summarizeHeartbeats(page, heartbeats, args.beats ?? 1) }] };
+        return { content: [{ type: "text" as const, text: `Status page "${slug}":\n${summarizeHeartbeats(page, heartbeats, args.beats ?? 1)}` }] };
       } catch (error) {
         return curlErrorResponse(error, SERVICE, port, {
           httpError:

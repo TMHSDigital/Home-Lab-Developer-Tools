@@ -719,6 +719,7 @@ describe("uptimeKumaStatus", () => {
     mockExecSSH.mockResolvedValueOnce(body);
     const text = (await handlerOf(uptimeKumaStatus)({})).content[0].text;
     expect(text.split("\n")).toEqual([
+      'Status page "default":',
       "3 monitors: 2 UP, 1 DOWN.",
       "AdGuard (id 2): DOWN, last check 2026-11-18 01:39:00, ping 12 ms, 24h uptime 98.8%, message: connect ECONNREFUSED",
       "Grafana (id 1): UP, last check 2026-11-18 01:39:00, ping 11 ms, 24h uptime 100.0%",
