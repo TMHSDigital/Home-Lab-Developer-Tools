@@ -166,6 +166,9 @@ describe("alertList state filters", () => {
 describe("aptHistory command", () => {
   it("reads rotated archives oldest-first and the current log last before tail", () => {
     const cmd = buildAptHistoryCommand(25);
+    expect(cmd).toContain("Start-Date");
+    expect(cmd).toContain("Purge|Downgrade|Reinstall");
+    expect(cmd).toContain('print date " | "');
     const rotated = cmd.indexOf("ls -1v /var/log/apt/history.log.*.gz");
     const reversed = cmd.indexOf("| tac |");
     const current = cmd.indexOf("/var/log/apt/history.log 2>/dev/null");
