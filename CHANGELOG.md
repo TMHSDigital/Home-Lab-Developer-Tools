@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.32.0] - 2026-12-21
+
 ### Added
 
 - `homelab_containerInspect` explains why a container is down or restarting: state, exit code, OOMKilled, restart count and policy, the last healthcheck results, memory and CPU limits, current usage and image. It never returns environment variables. The investigate-container prompt and troubleshooting skill call it (#184).
