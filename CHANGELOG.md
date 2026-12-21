@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.32.1] - 2026-12-21
+
 ### Changed
 
 - `homelab_containerScan` without `image` returns one line per running image with counts per severity instead of a full Trivy table per image; a named image still gets the full table. `image` must now be an image reference and is shell-quoted (part of #190).
