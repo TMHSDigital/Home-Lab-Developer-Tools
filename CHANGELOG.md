@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Handler tests share an SSH mock that preserves real node configuration, timeouts and error formatting, resets replies between tests, and covers every registered tool. Removed the unused `checkSSHAvailable` wrapper.
 
+### Fixed
+
+- `homelab_aptUpgradable` reports "All packages are up to date." on a node with nothing to upgrade instead of failing with "Command exited with code 1" (#183).
+
 ## [0.29.0] - 2026-12-21
 
 ### Added

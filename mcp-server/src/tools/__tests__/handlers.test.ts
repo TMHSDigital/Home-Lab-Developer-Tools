@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
+import { spawnSync } from "node:child_process";
 import { z } from "zod";
 import { TOOLS } from "../../tool-registry.js";
 
@@ -1188,7 +1189,7 @@ describe("OS and log handlers", () => {
   it.each(["", "curl/stable 8.0 arm64 [upgradable from: 7.0]"])("aptUpgradable handles output %j", async (output) => {
     mockExecSSH.mockResolvedValueOnce(output);
     const result = await invoke("aptUpgradable", { node: "nas" });
-    expect(mockExecSSH).toHaveBeenCalledWith("apt list --upgradable 2>/dev/null | grep -v '^Listing'", "nas");
+    expect(mockExecSSH).toHaveBeenCalledWith("apt list --upgradable 2>/dev/null | sed '/^Listing/d'", "nas");
     expect(result.content[0].text).toBe(output || "All packages are up to date.");
   });
 
@@ -1270,5 +1271,34 @@ describe("containerScan", () => {
     const result = await invoke("containerScan", { image: "nginx:latest", severity: ["LOW", "HIGH", "LOW"], node: "nas" });
     expect(mockExecSSH.mock.calls[1]).toEqual(["trivy image --quiet --severity LOW,HIGH --format table 'nginx:latest' 2>&1", "nas", { timeoutMs: TIMEOUTS.long }]);
     expect(result.content[0].text).toBe("No vulnerabilities found");
+  });
+});
+
+describe("aptUpgradable", () => {
+  const APT = "apt list --upgradable 2>/dev/null";
+  const noShell = !!spawnSync("sh", ["-c", "true"]).error;
+
+  // apt prints only "Listing..." when nothing is upgradable; grep -v would exit 1 there.
+  it.skipIf(noShell)("builds a filter that exits 0 when apt lists nothing", async () => {
+    mockExecSSH.mockResolvedValueOnce("");
+    await invoke("aptUpgradable");
+    const filter = cmd().slice(APT.length);
+    const empty = spawnSync("sh", ["-c", `printf 'Listing...\\n'${filter}`], { encoding: "utf8" });
+    expect(empty.status).toBe(0);
+    expect(empty.stdout).toBe("");
+    const one = spawnSync("sh", ["-c", `printf 'Listing...\\nvim/stable 2:9.1 arm64 [upgradable from: 2:9.0]\\n'${filter}`], { encoding: "utf8" });
+    expect(one.status).toBe(0);
+    expect(one.stdout).toBe("vim/stable 2:9.1 arm64 [upgradable from: 2:9.0]\n");
+  });
+
+  it('node: "all" with every node current reports every node as responding', async () => {
+    mockExecSSH.mockResolvedValueOnce("").mockResolvedValueOnce("");
+    const result = await invoke("aptUpgradable", { node: "all" });
+    expect(result.isError).toBeUndefined();
+    expect(result.content[0].text).toBe(
+      "2 of 2 nodes responded.\n\n" +
+        "=== default (raspberrypi.local) ===\nAll packages are up to date.\n\n" +
+        "=== nas (nas.local) ===\nAll packages are up to date.",
+    );
   });
 });
