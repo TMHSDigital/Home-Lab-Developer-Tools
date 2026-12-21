@@ -18,7 +18,8 @@ export const REBOOT_REQUIRED_COMMAND =
   "cat /var/run/reboot-required.pkgs 2>/dev/null; " +
   "else echo 'no: /var/run/reboot-required is absent'; fi";
 
-export const INSTALLED_KERNELS_COMMAND = 'echo "running: $(uname -r)"; ls -1 /lib/modules';
+export const INSTALLED_KERNELS_COMMAND =
+  'echo "running: $(uname -r)"; ls -1 /lib/modules 2>/dev/null || echo "(no /lib/modules on this host, e.g. a container)"';
 
 export function register(server: McpServer): void {
   server.registerTool(
