@@ -8,34 +8,15 @@ import {
   SSHAuthError,
   SSHTimeoutError,
   CommandFailedError,
-  UnsafeCommandError,
   DryRunError,
 } from "./errors.js";
+import { assertCommandSafe } from "./command-guard.js";
+import { TailBuffer, maxOutputBytes } from "./output.js";
 
-const DANGEROUS_PATTERNS: Array<[RegExp, string]> = [
-  [/\brm\s+-[a-z]*r[a-z]*f?[a-z]*\s+(--no-preserve-root\s+)?\/(\s|\*|$)/i, "rm -rf /"],
-  [/\bmkfs(\.\w+)?\s+\/dev\//i, "mkfs on block device"],
-  [/\bdd\b[^|;&]*\bof=\/dev\//i, "dd to block device"],
-  [/:\(\)\s*\{\s*:\|:&\s*\};:/, "fork bomb"],
-  [/\bchmod\s+-R\s+777\s+\//, "chmod -R 777 /"],
-  [/\b(curl|wget)\b[^|]*\|\s*(sudo\s+)?(sh|bash)\b/i, "curl|sh pipe"],
-  // Power-off only in command position (start, after ; & | ( ` $( or a
-  // newline, optionally behind sudo/exec/a bin path), or as a systemctl verb,
-  // so the words inside quoted tool arguments ("NAS will halt",
-  // systemd-poweroff.service) are not refused.
-  [
-    /(?:^|[;&|(`\n]|\$\()\s*(?:sudo\s+(?:-\S+\s+)*)?(?:exec\s+)?(?:\/usr)?(?:\/s?bin\/)?(?:shutdown\s+(?:-\S+\s+)*-[a-z]*[hP]|halt|poweroff)\b/i,
-    "host power off",
-  ],
-  [/\bsystemctl\s+(?:-\S+\s+)*(?:poweroff|halt)\b/i, "host power off"],
-];
-
-export function assertCommandSafe(command: string): void {
-  if (process.env.HOMELAB_ALLOW_DANGEROUS_COMMANDS === "true") return;
-  for (const [re, label] of DANGEROUS_PATTERNS) {
-    if (re.test(command)) throw new UnsafeCommandError(command, label);
-  }
-}
+// Moved to their own modules; re-exported so existing imports keep working.
+export { assertCommandSafe } from "./command-guard.js";
+export { TailBuffer, maxOutputBytes, TRUNCATION_MARKER } from "./output.js";
+export { errorResponse, getErrorSuggestion, DRY_RUN_NOTE, type TextResult } from "./response.js";
 
 const CONNECT_TIMEOUT_MS = 10_000;
 const DEFAULT_EXEC_TIMEOUT_MS = 30_000;
@@ -250,60 +231,6 @@ export function isDryRun(): boolean {
   return raw === "true" || raw === "1" || raw === "yes" || raw === "on";
 }
 
-const DEFAULT_MAX_OUTPUT_BYTES = 1024 * 1024;
-
-/** Max bytes of stdout/stderr kept per command (HOMELAB_MAX_OUTPUT_BYTES, default 1 MiB). */
-export function maxOutputBytes(): number {
-  const n = Number(process.env.HOMELAB_MAX_OUTPUT_BYTES);
-  return Number.isFinite(n) && n > 0 ? n : DEFAULT_MAX_OUTPUT_BYTES;
-}
-
-/**
- * Collects raw output chunks and keeps only the last `maxBytes` bytes.
- * Decoding happens once at the end so multibyte UTF-8 characters split
- * across chunks are not corrupted.
- */
-export class TailBuffer {
-  private chunks: Buffer[] = [];
-  private size = 0;
-  private total = 0;
-
-  constructor(private readonly maxBytes: number) {}
-
-  push(chunk: Buffer): void {
-    this.chunks.push(chunk);
-    this.size += chunk.length;
-    this.total += chunk.length;
-    while (this.size > this.maxBytes && this.chunks.length > 0) {
-      const excess = this.size - this.maxBytes;
-      const first = this.chunks[0];
-      if (first.length <= excess) {
-        this.chunks.shift();
-        this.size -= first.length;
-      } else {
-        this.chunks[0] = first.subarray(excess);
-        this.size -= excess;
-      }
-    }
-  }
-
-  get truncated(): boolean {
-    return this.total > this.size;
-  }
-
-  toString(): string {
-    let buf = Buffer.concat(this.chunks);
-    if (this.truncated) {
-      // Skip UTF-8 continuation bytes left over from the cut.
-      let start = 0;
-      while (start < buf.length && start < 4 && (buf[start] & 0xc0) === 0x80) start++;
-      buf = buf.subarray(start);
-      return `[output truncated: showing last ${buf.length} of ${this.total} bytes]\n` + buf.toString("utf8");
-    }
-    return buf.toString("utf8");
-  }
-}
-
 export async function execSSH(
   command: string,
   node?: string,
@@ -435,61 +362,4 @@ export async function execSSH(
         readyTimeout: CONNECT_TIMEOUT_MS,
       });
   });
-}
-
-/** Text for a dry-run result; later steps of multi-step tools depend on real output. */
-export const DRY_RUN_NOTE = "Nothing was run (HOMELAB_DRY_RUN). Tools that run several commands stop at the first one.";
-
-export function errorResponse(error: unknown): {
-  content: { type: "text"; text: string }[];
-  isError?: true;
-} {
-  if (error instanceof DryRunError) {
-    return { content: [{ type: "text" as const, text: `${error.message}\n${DRY_RUN_NOTE}` }] };
-  }
-  if (error instanceof SSHError) {
-    const parts: string[] = [`[${error.name}] ${error.message}`];
-
-    if (error.command) {
-      parts.push(`Command: ${error.command}`);
-    }
-
-    const suggestion = getErrorSuggestion(error);
-    if (suggestion) {
-      parts.push(`Suggestion: ${suggestion}`);
-    }
-
-    return {
-      content: [{ type: "text" as const, text: parts.join("\n") }],
-      isError: true,
-    };
-  }
-  if (error instanceof Error) {
-    return {
-      content: [{ type: "text" as const, text: error.message }],
-      isError: true,
-    };
-  }
-  return {
-    content: [{ type: "text" as const, text: "An unknown error occurred." }],
-    isError: true,
-  };
-}
-
-function getErrorSuggestion(error: SSHError): string | null {
-  if (error instanceof SSHConnectionError) {
-    if (error.node && error.node !== "default") return `Check the host and port in the "${error.node}" entry in HOMELAB_NODES.`;
-    return "Check that the Pi is powered on and reachable. Verify HOMELAB_PI_HOST is correct.";
-  }
-  if (error instanceof SSHAuthError) {
-    if (error.node && error.node !== "default") return `Check user and keyPath in the "${error.node}" entry in HOMELAB_NODES.`;
-    return "Verify HOMELAB_PI_KEY_PATH points to a valid private key and HOMELAB_PI_USER is correct.";
-  }
-  if (error instanceof SSHTimeoutError) {
-    return "The Pi may be under heavy load or unreachable. Try again or check network connectivity.";
-  }
-  if (error instanceof CommandFailedError) {
-    return "The command failed on the Pi. Check the error output above for details.";
-  }
-  return null;
 }

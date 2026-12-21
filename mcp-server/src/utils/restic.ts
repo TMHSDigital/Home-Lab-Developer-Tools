@@ -1,4 +1,4 @@
-import { errorResponse } from "./ssh-api.js";
+import { errorResponse } from "./response.js";
 import { CommandFailedError } from "./errors.js";
 import { backupRepo } from "./config.js";
 import { shellQuote } from "./shell.js";

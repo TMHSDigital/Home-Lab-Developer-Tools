@@ -207,7 +207,7 @@ Add to your Cursor MCP config (`.cursor/mcp.json`):
 |---|---|
 | `homelab_adguardStats` | AdGuard Home DNS statistics and top blocked domains |
 | `homelab_adguardFilters` | List AdGuard filter/blocklists and status |
-| `homelab_adguardQueryLog` | Search the AdGuard DNS query log |
+| `homelab_adguardQueryLog` | Search the AdGuard DNS query log (one line per query) |
 | `homelab_adguardFilterToggle` | Enable or disable an AdGuard filter list by URL (requires confirm=true) |
 | `homelab_adguardRewrites` | List local DNS rewrite records |
 | `homelab_adguardRewriteSet` | Add or delete a DNS rewrite (requires confirm=true) |
@@ -240,7 +240,7 @@ Add to your Cursor MCP config (`.cursor/mcp.json`):
 | `homelab_ufwStatus` | List UFW firewall rules and status |
 | `homelab_fail2banStatus` | List fail2ban jails, banned IPs, and ban counts |
 | `homelab_openPorts` | Scan listening TCP ports and map to processes |
-| `homelab_containerScan` | Scan container images for vulnerabilities via Trivy |
+| `homelab_containerScan` | Trivy scan: one image in full, or severity counts for every running image |
 
 **Logs** (2)
 
@@ -281,7 +281,7 @@ Add to your Cursor MCP config (`.cursor/mcp.json`):
 | `homelab_nodeList` | List all managed nodes and connection status |
 | `homelab_nodeExec` | Execute a command on a specific node (requires confirm=true) |
 | `homelab_nodeStatus` | Get system status for a specific node |
-| `homelab_inventorySync` | Discover nodes from Ansible inventory or Tailscale |
+| `homelab_inventorySync` | Discover nodes from Ansible or Tailscale and diff them against HOMELAB_NODES |
 
 **Diagnostics** (2)
 

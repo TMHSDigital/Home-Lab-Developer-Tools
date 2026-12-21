@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- `homelab_containerScan` without `image` returns one line per running image with counts per severity instead of a full Trivy table per image; a named image still gets the full table. `image` must now be an image reference and is shell-quoted (part of #190).
+- `homelab_adguardQueryLog` returns one compact line per query (time, client, query, result, rule, upstream, elapsed) instead of AdGuard's raw JSON; `raw: true` returns the JSON (part of #190).
+- `homelab_inventorySync` parses `tailscale status --json` and `ansible-inventory --list` (or an INI inventory) and compares the hosts with `HOMELAB_NODES`: matched, missing from the registry, and registry nodes not found, plus a ready-to-paste `HOMELAB_NODES` fragment with placeholder `user` and `keyPath`. It stays read-only (#215).
+
+### Tests
+
+- Handler tests parse arguments with each tool's input schema, as the server does, and a dry-run sweep checks that no tool plans a command containing `undefined` (#195).
+- The compose stack and restic scripts run under `sh` with stub binaries instead of being checked by substring (#196).
+- `errorResponse` moved to `utils/response.ts`, output buffering to `utils/output.ts` (one shared `TRUNCATION_MARKER`) and the command guard to `utils/command-guard.ts`; `ssh-api.ts` re-exports them. Tools import `errorResponse` from `response.ts`, and tests share one capture helper (#209).
+- `mcp-tools.json`, which the Pages site renders, is generated from the tools' own descriptions (`npm run gen:manifest`, categories in `src/manifest.ts`); a test fails when it is stale. The always-passing tool-count check in `test_plugin_manifest.py` is gone (part of #193).
+
 ## [0.32.0] - 2026-12-21
 
 ### Added

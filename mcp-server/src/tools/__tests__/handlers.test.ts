@@ -45,22 +45,11 @@ import { register as backupRestore } from "../backupRestore.js";
 import { register as volumeBackup } from "../volumeBackup.js";
 import { register as adguardFilterToggle, buildSetUrlPayload } from "../adguardFilterToggle.js";
 import { shellQuote } from "../../utils/shell.js";
+import { handlerOf, rawHandlerOf, type Handler } from "./helpers/capture.js";
 
 const mockExecSSH = vi.mocked(execSSH);
 useSSHMock(mockExecSSH, { nas: { host: "nas.local" } });
 
-type Handler = (args: Record<string, unknown>) => Promise<{ content: { text: string }[]; isError?: boolean }>;
-
-function handlerOf(register: (server: never) => void): Handler {
-  let handler: Handler | null = null;
-  register({
-    registerTool: (_n: string, _c: unknown, h: Handler) => {
-      handler = h;
-    },
-  } as never);
-  if (!handler) throw new Error("handler not captured");
-  return handler;
-}
 
 /** Exercise registered defaults as well as the handler for valid MCP calls. */
 async function invoke(tool: string, args: Record<string, unknown> = {}) {
@@ -582,7 +571,34 @@ describe("adguardQueryLog", () => {
     mockExecSSH.mockResolvedValueOnce('{"data":[]}');
     const result = await invoke("adguardQueryLog", { node: "nas" });
     expect(mockExecSSH).toHaveBeenCalledWith("curl -sf -u 'dns:test-password' 'http://localhost:3001/control/querylog?limit=25'", "nas");
-    expect(result.content[0].text).toBe('{"data":[]}');
+    expect(result.content[0].text).toBe("No matching queries.");
+  });
+  it("prints one compact line per query, or the raw JSON on request", async () => {
+    const log = JSON.stringify({
+      data: [
+        {
+          time: "2026-12-21T10:00:00.123456Z",
+          client: "192.168.1.20",
+          client_info: { name: "laptop" },
+          question: { name: "ads.example", type: "A" },
+          reason: "FilteredBlackList",
+          rules: [{ text: "||ads.example^", filter_list_id: 1 }],
+          upstream: "",
+          elapsedMs: "0.5321",
+          answer: [{ type: "A", value: "0.0.0.0", ttl: 10 }],
+        },
+        { time: "2026-12-21T09:59:00Z", client: "192.168.1.30", question: { name: "github.com", type: "AAAA" }, reason: "NotFilteredNotFound", upstream: "https://dns.quad9.net:443/dns-query", elapsedMs: "21.04" },
+      ],
+    });
+    mockExecSSH.mockResolvedValueOnce(log);
+    const text = (await invoke("adguardQueryLog")).content[0].text;
+    expect(text.split("\n")).toEqual([
+      "2 queries (newest first): time | client | query | result | rule | upstream | elapsed",
+      "2026-12-21T10:00:00Z | 192.168.1.20 (laptop) | ads.example A | FilteredBlackList | rule: ||ads.example^ | 0.5 ms",
+      "2026-12-21T09:59:00Z | 192.168.1.30 | github.com AAAA | NotFilteredNotFound | via https://dns.quad9.net:443/dns-query | 21 ms",
+    ]);
+    mockExecSSH.mockResolvedValueOnce(log);
+    expect((await invoke("adguardQueryLog", { raw: true })).content[0].text).toBe(log);
   });
   it("encodes the search term, including single quotes", async () => {
     mockExecSSH.mockResolvedValueOnce('{"data":[]}');
@@ -656,7 +672,7 @@ describe("grafanaImport", () => {
 
   it.each([undefined, false])("previews without confirm=%j and hides credentials and dashboard content", async (confirm) => {
     vi.stubEnv("HOMELAB_GRAFANA_TOKEN", "secret' token-tail");
-    const result = await handlerOf(grafanaImport)({ ...args, confirm, folderUid: "lab", overwrite: true,
+    const result = await rawHandlerOf(grafanaImport)({ ...args, confirm, folderUid: "lab", overwrite: true,
       dashboardJson: '{"title":"Pi","panels":[{"description":"private-json"}]}' });
     const text = result.content[0].text;
     expect(mockExecSSH).not.toHaveBeenCalled();
@@ -667,7 +683,7 @@ describe("grafanaImport", () => {
 
   it.each(["not-json", "null", "[]", '{"title":""}', " ".repeat(1024 * 1024 + 1)])
     ("rejects invalid or oversized input before connecting (case %#)", async (dashboardJson) => {
-      const result = await handlerOf(grafanaImport)({ ...args, dashboardJson });
+      const result = await rawHandlerOf(grafanaImport)({ ...args, dashboardJson });
       expect(result.isError).toBe(true);
       expect(mockExecSSH).not.toHaveBeenCalled();
     });
@@ -905,22 +921,59 @@ describe("systemdServices", () => {
 });
 
 describe("inventorySync", () => {
-  it("reads the Ansible inventory or Tailscale peers", async () => {
+  it("passes messages through when the inventory or Tailscale is missing", async () => {
     const h = handlerOf(inventorySync);
-    mockExecSSH.mockResolvedValueOnce("[pis]\npi1");
-    expect((await h({ source: "ansible" })).content[0].text).toContain("=== Ansible Inventory (/etc/ansible/hosts) ===");
-    mockExecSSH.mockResolvedValueOnce("100.64.0.1 pi1");
-    expect((await h({ source: "tailscale" })).content[0].text).toContain("=== Tailscale Peers ===");
+    mockExecSSH.mockResolvedValueOnce("Inventory file not found at /etc/ansible/hosts. Set HOMELAB_ANSIBLE_INVENTORY to the correct path.");
+    expect((await h({ source: "ansible" })).content[0].text).toBe(
+      "=== Ansible Inventory (/etc/ansible/hosts) ===\nInventory file not found at /etc/ansible/hosts. Set HOMELAB_ANSIBLE_INVENTORY to the correct path.",
+    );
+    mockExecSSH.mockResolvedValueOnce("Tailscale is not installed or not in PATH.");
+    expect((await h({ source: "tailscale" })).content[0].text).toBe("=== Tailscale Peers ===\nTailscale is not installed or not in PATH.");
   });
 
-  it("uses the node's HOMELAB_ANSIBLE_INVENTORY override", async () => {
+  it("diffs an INI inventory against HOMELAB_NODES and suggests entries", async () => {
+    process.env.HOMELAB_NODES = JSON.stringify({ nas: { host: "nas.local" }, old: { host: "192.0.2.9" } });
+    mockExecSSH.mockResolvedValueOnce(
+      "__INVENTORY_TEXT__\n[pis]\nraspberrypi ansible_host=raspberrypi.local\nnas.local\n\n[pis:vars]\nansible_user=pi\n[media]\nmedia1 ansible_host=192.0.2.20 # box\n",
+    );
+    const text = (await handlerOf(inventorySync)({ source: "ansible" })).content[0].text;
+    expect(cmd()).toContain("ansible-inventory -i '/etc/ansible/hosts' --list");
+    expect(text).toContain("Discovered 3 host(s); 3 node(s) in the registry.");
+    expect(text).toContain("Matched (2):\n  nas.local = nas (nas.local)\n  raspberrypi (raspberrypi.local) = default (raspberrypi.local)");
+    expect(text).toContain("Not in HOMELAB_NODES (1):\n  media1 (192.0.2.20)");
+    expect(text).toContain("In the registry but not found here (1):\n  old (192.0.2.9)");
+    expect(text).toContain('"media1": {\n    "host": "192.0.2.20",\n    "user": "pi",\n    "keyPath": "~/.ssh/id_ed25519"\n  }');
+  });
+
+  it("reads ansible-inventory JSON when it is available, on the node's inventory path", async () => {
     process.env.HOMELAB_NODES = JSON.stringify({
       lab: { host: "lab.local", env: { HOMELAB_ANSIBLE_INVENTORY: "/srv/ansible/hosts" } },
     });
-    mockExecSSH.mockResolvedValueOnce("[pis]");
+    mockExecSSH.mockResolvedValueOnce(
+      "__INVENTORY_JSON__\n" +
+        JSON.stringify({ _meta: { hostvars: { lab: { ansible_host: "lab.local" } } }, all: { children: ["pis"] }, pis: { hosts: ["lab", "pi2"] } }),
+    );
     const text = (await handlerOf(inventorySync)({ source: "ansible", node: "lab" })).content[0].text;
     expect(cmd()).toContain("cat '/srv/ansible/hosts'");
     expect(text).toContain("=== Ansible Inventory (/srv/ansible/hosts) ===");
+    expect(text).toContain("  lab (lab.local) = lab (lab.local)");
+    expect(text).toContain("Not in HOMELAB_NODES (1):\n  pi2");
+  });
+
+  it("diffs Tailscale peers and notes a logged-out daemon", async () => {
+    mockExecSSH.mockResolvedValueOnce(
+      "__INVENTORY_JSON__\n" +
+        JSON.stringify({
+          BackendState: "NeedsLogin",
+          Self: { HostName: "raspberrypi", TailscaleIPs: ["100.64.0.1"], Online: true },
+          Peer: { k1: { HostName: "laptop", TailscaleIPs: ["100.64.0.2", "fd7a::2"], Online: false } },
+        }),
+    );
+    const text = (await handlerOf(inventorySync)({ source: "tailscale" })).content[0].text;
+    expect(cmd()).toContain("tailscale status --json");
+    expect(text).toContain("Tailscale state: NeedsLogin");
+    expect(text).toContain("raspberrypi (100.64.0.1) = default (raspberrypi.local)");
+    expect(text).toContain("  laptop (100.64.0.2, offline)");
   });
 });
 
@@ -1127,7 +1180,7 @@ describe("AdGuard DNS rewrites", () => {
   it.each(["add", "delete"])("previews %s without sending a request or exposing credentials", async (action) => {
     vi.stubEnv("HOMELAB_ADGUARD_PASSWORD", "it's-a-secret");
     for (const confirm of [false, undefined]) {
-      const result = await handlerOf(adguardRewriteSet)({ action, domain: "service.home.lab", answer: "192.0.2.1", confirm });
+      const result = await rawHandlerOf(adguardRewriteSet)({ action, domain: "service.home.lab", answer: "192.0.2.1", confirm });
       expect(result.content[0].text).toContain("Preview (nothing was run)");
       expect(result.content[0].text).toContain(`/control/rewrite/${action}`);
       expect(result.content[0].text).toContain("-u '****'");
@@ -1368,6 +1421,34 @@ describe("containerScan", () => {
     expect(mockExecSSH.mock.calls[1]).toEqual(["trivy image --quiet --severity LOW,HIGH --format table 'nginx:latest' 2>&1", "nas", { timeoutMs: TIMEOUTS.long }]);
     expect(result.content[0].text).toBe("No vulnerabilities found");
   });
+
+  it("summarizes every running image as counts per severity", async () => {
+    mockExecSSH
+      .mockResolvedValueOnce("installed")
+      .mockResolvedValueOnce(
+        "=== grafana/grafana:11.3.0 ===\n      2 CRITICAL\n      5 HIGH\n=== pihole:latest ===\n=== bad:1 ===\nerror:\nFATAL unable to find the image\n",
+      );
+    const result = await invoke("containerScan");
+    expect(cmd(1)).toContain("--format template --template '{{range .}}{{range .Vulnerabilities}}{{println .Severity}}{{end}}{{end}}'");
+    expect(cmd(1)).toContain("uniq -c");
+    expect(result.content[0].text).toBe(
+      "3 image(s), 7 finding(s).\ngrafana/grafana:11.3.0: CRITICAL 2, HIGH 5\npihole:latest: none\n" +
+        "bad:1: scan failed: FATAL unable to find the image\nCall again with image set for the full table of one image.",
+    );
+  });
+
+  it.skipIf(!!spawnSync("sh", ["-c", "true"]).error || process.platform === "win32")(
+    "the summary script counts severities and reports trivy failures",
+    async () => {
+      const { summaryScanCommand } = await import("../containerScan.js");
+      const stubs = [
+        "docker() { printf 'a:1\\nb:2\\na:1\\n'; }",
+        'trivy() { for last; do :; done; if [ "$last" = b:2 ]; then echo "FATAL boom" >&2; return 1; fi; printf "HIGH\\nCRITICAL\\nHIGH\\n\\n"; }',
+      ].join("; ");
+      const r = spawnSync("sh", ["-c", `${stubs}; ${summaryScanCommand("HIGH,CRITICAL")}`], { encoding: "utf8" });
+      expect(r.stdout).toBe("=== a:1 ===\n      1 CRITICAL\n      2 HIGH\n=== b:2 ===\nerror:\nFATAL boom\n");
+    },
+  );
 });
 
 describe("aptUpgradable", () => {

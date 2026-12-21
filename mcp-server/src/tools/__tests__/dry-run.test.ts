@@ -10,24 +10,14 @@ import { register as healthCheck } from "../healthCheck.js";
 import { register as adguardRewrites } from "../adguardRewrites.js";
 import { register as adguardRewriteSet } from "../adguardRewriteSet.js";
 import { register as nodeList } from "../nodeList.js";
+import { handlerOf } from "./helpers/capture.js";
+import { TOOLS } from "../../tool-registry.js";
 
 /**
  * HOMELAB_DRY_RUN with the real execSSH: no tool may report success, a
  * parsed result or an authentication failure; each describes the command it
  * would have run.
  */
-type Handler = (args: Record<string, unknown>) => Promise<{ content: { text: string }[]; isError?: boolean }>;
-
-function handlerOf(register: (server: never) => void): Handler {
-  let handler: Handler | null = null;
-  register({
-    registerTool: (_n: string, _c: unknown, h: Handler) => {
-      handler = h;
-    },
-  } as never);
-  if (!handler) throw new Error("handler not captured");
-  return handler;
-}
 
 const ENV = ["HOMELAB_DRY_RUN", "HOMELAB_PI_HOST", "HOMELAB_NODES"];
 
@@ -67,7 +57,7 @@ describe("dry-run mode", () => {
     ["adguardFilterToggle", adguardFilterToggle, { url: "https://l.example/a.txt", enabled: false, confirm: true }, "/control/filtering/status"],
     ["sshTest", sshTest, {}, "echo ok"],
     ["piReboot", piReboot, { confirm: true }, "docker ps"],
-    ["backupStatus", backupStatus, {}, "snapshots"],
+    ["backupStatus", backupStatus, {}, "snapshots --latest 5"],
     ["serviceHealth", serviceHealth, {}, "docker ps -a"],
     ["healthCheck", healthCheck, {}, "docker"],
   ] as const)("%s returns the planned command instead of a result", async (_name, register, args, fragment) => {
@@ -100,5 +90,45 @@ describe("dry-run mode", () => {
     expect(result.isError).toBeUndefined();
     expect(result.content[0].text).toContain("2 of 2 nodes responded.");
     expect(result.content[0].text).toContain("=== nas (nas.local) ===\n[dry-run] would execute on nas.local: docker ps -a");
+  });
+});
+
+/** Required arguments for each tool that has any; every other tool is called with {}. */
+const MINIMAL_ARGS: Record<string, Record<string, unknown>> = {
+  adguardFilterToggle: { url: "https://l.example/a.txt", enabled: false, confirm: true },
+  adguardRewriteSet: { action: "add", domain: "service.home.lab", answer: "192.0.2.1", confirm: true },
+  alertSilence: { action: "expire", id: "8e6c1b9a-6d1f-4c1e-9a43-0f5d2b7a9c10", confirm: true },
+  backupDiff: { snapshotA: "abc123", snapshotB: "def456" },
+  backupForget: { keepDaily: 7, confirm: true },
+  backupRestore: { snapshot: "abc123", target: "/tmp/restore", confirm: true },
+  backupRun: { confirm: true },
+  certCheck: { domain: "example.com" },
+  certRenew: { confirm: true },
+  composeDown: { confirm: true },
+  composeUp: { confirm: true },
+  containerInspect: { service: "grafana" },
+  dockerPrune: { confirm: true },
+  grafanaImport: { dashboardJson: '{"title":"Pi"}', confirm: true },
+  grafanaSnapshot: { dashboard: "pi-overview" },
+  inventorySync: { source: "tailscale" },
+  logSearch: { pattern: "error" },
+  nodeExec: { node: "nas", command: "uptime", confirm: true },
+  nodeStatus: { node: "nas" },
+  ntfySend: { topic: "homelab", message: "hello" },
+  piReboot: { confirm: true },
+  prometheusQuery: { query: "up" },
+  serviceLogs: { service: "grafana" },
+  serviceRestart: { service: "grafana", confirm: true },
+  systemdControl: { unit: "smbd", action: "restart", confirm: true },
+  volumeBackup: { volume: "grafana_data", confirm: true },
+};
+
+describe("dry-run sweep", () => {
+  it.each(Object.keys(TOOLS).sort())("%s plans a command with every default filled in", async (name) => {
+    vi.stubEnv("HOMELAB_NODES", JSON.stringify({ nas: { host: "nas.local" } }));
+    const result = await handlerOf(TOOLS[name] as (server: never) => void)(MINIMAL_ARGS[name] ?? {});
+    const text = result.content.map((c) => c.text).join("\n");
+    expect(text, name).not.toMatch(/\bundefined\b|\[object Object\]|\bNaN\b/);
+    if (text.includes("[dry-run]")) expect(text).toContain("Nothing was run (HOMELAB_DRY_RUN)");
   });
 });

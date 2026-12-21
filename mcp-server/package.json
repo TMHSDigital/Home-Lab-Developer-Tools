@@ -21,6 +21,7 @@
     "start": "node dist/index.js",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.test.json",
+    "gen:manifest": "tsx scripts/gen-manifest.ts",
     "test:watch": "vitest",
     "prepublishOnly": "npm run build"
   },

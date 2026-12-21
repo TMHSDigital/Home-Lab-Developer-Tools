@@ -11,6 +11,7 @@ import { useSSHMock } from "./helpers/mock-ssh.js";
 
 import { execSSH } from "../../utils/ssh-api.js";
 import { TOOLS } from "../../tool-registry.js";
+import { rawHandlerOf } from "./helpers/capture.js";
 
 
 const mockExecSSH = vi.mocked(execSSH);
@@ -42,23 +43,12 @@ const GATED: Array<[tool: string, file: string, args: Record<string, unknown>, e
   ["homelab_backupForget", "backupForget", { keepDaily: 7 }, "forget --keep-daily 7 --prune"],
 ];
 
-type Handler = (args: Record<string, unknown>) => Promise<{ content: { text: string }[] }>;
-
-function captureHandler(register: Register): Handler {
-  let handler: Handler | null = null;
-  register({
-    registerTool: (_name: string, _config: unknown, h: Handler) => {
-      handler = h;
-    },
-  });
-  if (!handler) throw new Error("handler not captured");
-  return handler as Handler;
-}
 
 async function load(file: string) {
   const register = TOOLS[file];
   if (!register) throw new Error(`no tool ${file}`);
-  return captureHandler(register as Register);
+  // Raw on purpose: the gate must hold even when confirm is omitted.
+  return rawHandlerOf(register as Register);
 }
 
 describe("confirm gate", () => {

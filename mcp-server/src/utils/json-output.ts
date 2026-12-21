@@ -6,7 +6,9 @@
  * longer parses, so JSON tools report the overflow instead of returning it.
  */
 
-export const TRUNCATION_MARKER = "[output truncated:";
+import { TRUNCATION_MARKER } from "./output.js";
+
+export { TRUNCATION_MARKER };
 
 /** Return `output` unchanged, or throw when execSSH had to cut it. */
 export function completeJson(output: string): string {
