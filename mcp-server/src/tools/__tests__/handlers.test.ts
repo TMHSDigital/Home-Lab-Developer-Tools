@@ -45,22 +45,11 @@ import { register as backupRestore } from "../backupRestore.js";
 import { register as volumeBackup } from "../volumeBackup.js";
 import { register as adguardFilterToggle, buildSetUrlPayload } from "../adguardFilterToggle.js";
 import { shellQuote } from "../../utils/shell.js";
+import { handlerOf, rawHandlerOf, type Handler } from "./helpers/capture.js";
 
 const mockExecSSH = vi.mocked(execSSH);
 useSSHMock(mockExecSSH, { nas: { host: "nas.local" } });
 
-type Handler = (args: Record<string, unknown>) => Promise<{ content: { text: string }[]; isError?: boolean }>;
-
-function handlerOf(register: (server: never) => void): Handler {
-  let handler: Handler | null = null;
-  register({
-    registerTool: (_n: string, _c: unknown, h: Handler) => {
-      handler = h;
-    },
-  } as never);
-  if (!handler) throw new Error("handler not captured");
-  return handler;
-}
 
 /** Exercise registered defaults as well as the handler for valid MCP calls. */
 async function invoke(tool: string, args: Record<string, unknown> = {}) {
@@ -656,7 +645,7 @@ describe("grafanaImport", () => {
 
   it.each([undefined, false])("previews without confirm=%j and hides credentials and dashboard content", async (confirm) => {
     vi.stubEnv("HOMELAB_GRAFANA_TOKEN", "secret' token-tail");
-    const result = await handlerOf(grafanaImport)({ ...args, confirm, folderUid: "lab", overwrite: true,
+    const result = await rawHandlerOf(grafanaImport)({ ...args, confirm, folderUid: "lab", overwrite: true,
       dashboardJson: '{"title":"Pi","panels":[{"description":"private-json"}]}' });
     const text = result.content[0].text;
     expect(mockExecSSH).not.toHaveBeenCalled();
@@ -667,7 +656,7 @@ describe("grafanaImport", () => {
 
   it.each(["not-json", "null", "[]", '{"title":""}', " ".repeat(1024 * 1024 + 1)])
     ("rejects invalid or oversized input before connecting (case %#)", async (dashboardJson) => {
-      const result = await handlerOf(grafanaImport)({ ...args, dashboardJson });
+      const result = await rawHandlerOf(grafanaImport)({ ...args, dashboardJson });
       expect(result.isError).toBe(true);
       expect(mockExecSSH).not.toHaveBeenCalled();
     });
@@ -1127,7 +1116,7 @@ describe("AdGuard DNS rewrites", () => {
   it.each(["add", "delete"])("previews %s without sending a request or exposing credentials", async (action) => {
     vi.stubEnv("HOMELAB_ADGUARD_PASSWORD", "it's-a-secret");
     for (const confirm of [false, undefined]) {
-      const result = await handlerOf(adguardRewriteSet)({ action, domain: "service.home.lab", answer: "192.0.2.1", confirm });
+      const result = await rawHandlerOf(adguardRewriteSet)({ action, domain: "service.home.lab", answer: "192.0.2.1", confirm });
       expect(result.content[0].text).toContain("Preview (nothing was run)");
       expect(result.content[0].text).toContain(`/control/rewrite/${action}`);
       expect(result.content[0].text).toContain("-u '****'");
