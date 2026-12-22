@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll, afterEach } from "vitest";
 import { spawnSync } from "node:child_process";
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { buildComposeCommand, buildStackCommand } from "../compose.js";
@@ -49,7 +49,8 @@ function composeDir(files: Record<string, string[]>): string {
 
 beforeAll(() => {
   if (!hasSh) return;
-  root = mkdtempSync(join(tmpdir(), "homelab-scripts-"));
+  // Windows may give the short form (RUNNER~1), and path settings refuse "~".
+  root = mkdtempSync(join(realpathSync.native(tmpdir()), "homelab-scripts-"));
   bin = join(root, "bin");
   mkdirSync(bin);
   stub(
