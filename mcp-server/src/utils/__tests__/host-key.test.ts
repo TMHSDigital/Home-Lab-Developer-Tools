@@ -156,7 +156,7 @@ describe("host key check with a pinned key", { timeout: 15_000 }, () => {
     expect(await refused()).toMatch(/does not match HOMELAB_PI_HOST_KEY/);
   });
 
-  it.each(["yes", "*", "SHA256:short", "MD5:aa:bb", "ssh-ed25519 notbase64!"])("rejects the invalid pin %j", async (pin) => {
+  it.each(["yes", " ", ",", "*", "SHA256:short", "MD5:aa:bb", "ssh-ed25519 notbase64!"])("rejects the invalid pin %j", async (pin) => {
     vi.stubEnv("HOMELAB_PI_HOST_KEY", pin);
     const error = await connect().catch((e: Error) => e);
     expect((error as Error).message).toMatch(/HOMELAB_PI_HOST_KEY/);

@@ -74,10 +74,12 @@ describe("command building in the sources", () => {
 
   const RULES: Array<[what: string, pattern: RegExp, allowed: string[]]> = [
     ["runs a caller's command line", /\buserCommandLine\b/, ["utils/shell.ts", "tools/nodeExec.ts"]],
-    ["opens its own SSH connection", /from "ssh2"/, ["utils/ssh-api.ts", "utils/ssh-client.ts"]],
+    ["opens its own SSH connection", /(?:from|import|require)\s*\(?\s*["']ssh2/, ["utils/ssh-api.ts", "utils/ssh-client.ts"]],
     ["starts a local program", /child_process/, []],
-    ["calls sh as a function, not as a template tag", /(?<![\w.`"' -])sh(?:\(|\.(?:call|apply|bind)\b)|\bReflect\.apply\(sh\b/, ["utils/shell.ts"]],
-    ["casts to a command type", /\bas\s+(?:unknown\s+as\s+)?(?:any|never|ShellCommand|TemplateStringsArray)\b/, ["utils/shell.ts", "manifest.ts"]],
+    ["calls sh as a function, not as a template tag", /(?:^|[=(,;:?&|{}[]|\breturn|=>)\s*sh(?:\(|\.(?:call|apply|bind)\b)|\bReflect\.apply\(sh\b/m, ["utils/shell.ts"]],
+    ["casts to a command type", /\bas\s+(?:unknown\s+as\s+)?(?:any|never|ShellCommand|TemplateStringsArray|new\b)|:\s*any\b|=>\s*ShellCommand\b(?!\[)/, ["utils/shell.ts", "manifest.ts"]],
+    // A value after these is a program of its own, which quoting does not protect.
+    ["passes a value as a program to another program", /\b(?:eval|(?:ba|da)?sh -c|bash -c|python3? -c|perl -n?e|awk|sed)(?: -[a-zA-Z]+)* +\$\{/, ["utils/snapshots.ts"]],
     ["turns the type checker off", /@ts-(?:ignore|nocheck|expect-error)/, []],
   ];
 

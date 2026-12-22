@@ -6,13 +6,13 @@ import { backupRepo } from "../utils/config.js";
 import { resticCommand, resticErrorResponse } from "../utils/restic.js";
 import { confirmParam, confirmCancelled } from "../utils/confirm-param.js";
 import { destructive } from "../utils/annotations.js";
-import { lineSchema, NOTHING, optionalText, sh, snapshotSchema, type ShellCommand } from "../utils/shell.js";
+import { lineSchema, nodePathSchema, NOTHING, optionalText, pathWord, sh, snapshotSchema, type ShellCommand } from "../utils/shell.js";
 
 const inputSchema = {
   ...nodeParam,
   snapshot: snapshotSchema()
     .describe('Snapshot ID to restore (short hash or "latest")'),
-  target: lineSchema()
+  target: nodePathSchema()
     .describe("Destination path on the Pi to restore files into"),
   include: optionalText(lineSchema())
     .describe("Only restore files matching this pattern (e.g. /opt/homelab/docker/)"),
@@ -21,7 +21,7 @@ const inputSchema = {
 
 function restoreCommand(args: { node?: string; snapshot: string; target: string; include?: string }): ShellCommand {
   const includeFlag = args.include ? sh` --include=${args.include}` : NOTHING;
-  return resticCommand(sh`restore --target=${args.target}${includeFlag} -- ${args.snapshot} 2>&1`, args.node);
+  return resticCommand(sh`restore --target ${pathWord(args.target)}${includeFlag} -- ${args.snapshot} 2>&1`, args.node);
 }
 
 export function register(server: McpServer): void {

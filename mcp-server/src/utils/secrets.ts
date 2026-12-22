@@ -8,7 +8,8 @@ const MASK = "****";
 /** HOMELAB_* settings whose value is a credential; *_FILE settings are paths. */
 const SECRET_KEY_RE = /^HOMELAB_[A-Z0-9_]*(?:PASSWORD|PASSPHRASE|TOKEN|SECRET|CREDENTIAL|API_?KEY)/;
 const PATH_KEY_RE = /_(?:FILE|PATH)$/;
-const URL_PASSWORD_RE = /:\/\/[^:/\s]*:([^/\s]+)@/;
+/** Up to the last "@", so a password with an unencoded "/" or space counts too. */
+const URL_PASSWORD_RE = /:\/\/[^:/\s]*:(.+)@/;
 
 /** Well-known defaults are not secret, and hiding these words would garble normal output. */
 const PUBLIC_DEFAULTS = new Set(["admin", "changeme", "password"]);
@@ -34,9 +35,18 @@ function configuredSecrets(): string[] {
   const found = new Set<string>();
   for (const settings of [process.env as Settings, ...nodeSettings()]) {
     for (const [key, raw] of Object.entries(settings)) {
-      if (!key.startsWith("HOMELAB_") || (typeof raw !== "string" && typeof raw !== "number")) continue;
+      if (!key.startsWith("HOMELAB_") || key === "HOMELAB_NODES" || (typeof raw !== "string" && typeof raw !== "number")) continue;
       const value = String(raw);
-      if (SECRET_KEY_RE.test(key) && !PATH_KEY_RE.test(key)) found.add(value);
+      if (SECRET_KEY_RE.test(key) && !PATH_KEY_RE.test(key)) {
+        // Tokens are sent without the line break a paste can leave at the end.
+        found.add(value).add(value.trim());
+        // Basic auth as a whole, for passwords too short to look for inside base64.
+        const login = key.replace(/PASSWORD$/, "");
+        const user = settings[`${login}USER`] ?? process.env[`${login}USER`] ?? "admin";
+        if (login !== key && value.length < ANYWHERE_LENGTH && value.length >= MIN_LENGTH && !PUBLIC_DEFAULTS.has(value)) {
+          found.add(Buffer.from(`${String(user)}:${value}`).toString("base64"));
+        }
+      }
       const inUrl = urlPassword(value);
       if (inUrl) {
         found.add(inUrl);
@@ -70,9 +80,25 @@ function base64Core(value: string, offset: number): string {
 /** The value as it appears in JSON, shell words, curl config, URLs, basic auth and hex dumps. */
 function encodings(value: string): string[] {
   const forms = new Set<string>([value]);
-  const json = JSON.stringify(value).slice(1, -1);
-  const ascii = json.replace(/[^\x20-\x7e]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
-  for (const f of [json, ascii]) forms.add(f).add(f.replaceAll("/", "\\/"));
+  const inJson = (text: string) => JSON.stringify(text).slice(1, -1);
+  const unicode = (text: string, chars: RegExp, upper = false) =>
+    text.replace(chars, (c) => {
+      const code = c.charCodeAt(0).toString(16).padStart(4, "0");
+      return `\\u${upper ? code.toUpperCase() : code}`;
+    });
+  const json = inJson(value);
+  // Go's encoder also escapes & < >, others everything outside ASCII, in either case.
+  for (const chars of [/[&<>]/g, /[^\x20-\x7e]/g, /[^\x20-\x7e]|[&<>]/g, /[^\x20-\x7e]|[&<>'+]/g]) {
+    forms.add(unicode(json, chars)).add(unicode(json, chars, true));
+  }
+  forms.add(json);
+  for (const f of [...forms]) forms.add(f.replaceAll("/", "\\/"));
+  // JSON inside JSON, as in container logs.
+  for (const f of [...forms]) if (f !== value || json === value) forms.add(inJson(f));
+  const html = value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+  for (const quote of ["&quot;", "&#34;"]) {
+    for (const apostrophe of ["'", "&#39;", "&#x27;"]) forms.add(html.replaceAll('"', quote).replaceAll("'", apostrophe));
+  }
   for (const f of [...forms]) forms.add(f.replaceAll("'", "'\\''"));
   const url = wellFormed(value) ? encodeURIComponent(value) : value;
   const strict = url.replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
@@ -118,7 +144,9 @@ export function redact(text: string): string {
   const pattern = secretPattern();
   const hidden = pattern ? text.replace(pattern, MASK) : text;
   return hidden
-    .replace(/(Authorization:\s*(?:Bearer|Basic)\s+)(?!\*{4})[^'"\s\\]+/gi, `$1${MASK}`)
-    .replace(/(:\/\/[^:/\s@]*:)[^/\s]+@/g, `$1${MASK}@`);
+    // Only characters that mean nothing to a shell or in JSON, so a preview never
+    // hides part of a command and data around a URL stays as it is.
+    .replace(/(Authorization:\s*(?:Bearer|Basic)\s+)[\w.~+/=:-]+/gi, `$1${MASK}`)
+    .replace(/(:\/\/[^:/\s@"'<>{}()$`;|&\\,?#]*:)[^/\s"'<>{}()$`;|&\\,?#]+@/g, `$1${MASK}@`);
 }
 

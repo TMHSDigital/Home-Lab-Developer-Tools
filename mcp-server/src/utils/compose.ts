@@ -32,12 +32,12 @@ export const KNOWN_STACK_FILES = [
 const COMPOSE_FILE_RE = /^[A-Za-z0-9._/-]+$/;
 
 /**
- * Whether a caller may name this stack file: one inside the compose
+ * Whether a caller may name this stack file: a YAML file inside the compose
  * directory, or one the user listed in HOMELAB_COMPOSE_FILES.
  */
 function allowedStack(file: string, configured: string[] | null): boolean {
   if (configured?.includes(file)) return true;
-  return COMPOSE_FILE_RE.test(file) && !/^[-/]/.test(file) && !file.split("/").includes("..");
+  return COMPOSE_FILE_RE.test(file) && /\.ya?ml$/i.test(file) && !/^[-/]/.test(file) && !file.split("/").includes("..");
 }
 
 /** The compose directory for a node, validated (HOMELAB_COMPOSE_DIR). */
@@ -53,10 +53,10 @@ export function configuredComposeFiles(node?: string): string[] | null {
     .split(",")
     .map((f) => f.trim())
     .filter(Boolean);
-  for (const f of files) {
+  for (const [i, f] of files.entries()) {
     if (!COMPOSE_FILE_RE.test(f)) {
       throw new Error(
-        `Invalid entry "${f}" in HOMELAB_COMPOSE_FILES. Use file names relative to ` +
+        `Invalid entry number ${i + 1} in HOMELAB_COMPOSE_FILES. Use file names relative to ` +
           "HOMELAB_COMPOSE_DIR (letters, digits, '.', '_', '-', '/').",
       );
     }

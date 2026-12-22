@@ -54,7 +54,11 @@ function variants(schema: z.ZodType, text: string): unknown[] {
     return Object.entries(s.shape).flatMap(([key, field]) =>
       variants(field as z.ZodType, text).map((v) => ({ name: "n", value: "v", [key]: v })));
   }
-  return [];
+  if (s instanceof z.ZodUnion) return s.options.flatMap((o) => variants(o as z.ZodType, text));
+  if (s instanceof z.ZodRecord) return [{ [text]: "v" }, ...variants(s.valueType as z.ZodType, text).map((v) => ({ k: v }))];
+  if (s instanceof z.ZodNumber || s instanceof z.ZodBoolean || s instanceof z.ZodEnum || s instanceof z.ZodLiteral) return [];
+  // A silent [] would leave a new kind of field untested.
+  throw new Error(`Teach variants() about ${s.constructor.name}.`);
 }
 
 async function expectInert(all: Planned[]): Promise<void> {
@@ -132,6 +136,47 @@ describe.skipIf(!hasShell)("arguments reach the node as data", { timeout: 60_000
     cases.forEach(([tool, , argument], i) => {
       expect(runs[i].calls, tool).toContain(`[${argument}]\n`);
     });
+  });
+
+  /** Commands for every string field set to `text`, where the tool's own schema accepts it. */
+  async function planAccepted(text: string): Promise<Planned[]> {
+    const planned: Planned[] = [];
+    for (const tool of Object.keys(TOOLS)) {
+      const { shape } = capture(TOOLS[tool] as (server: never) => void);
+      for (const [field, schema] of Object.entries(shape)) {
+        if (field === "node" || (tool === "nodeExec" && field === "command")) continue;
+        for (const value of variants(schema as z.ZodType, text)) {
+          const args = z.object(shape).safeParse({ ...MINIMAL_ARGS[tool], [field]: value });
+          if (args.success) planned.push(...(await plan(tool, args.data, "installed", `${tool}.${field}`)));
+        }
+      }
+    }
+    return planned;
+  }
+
+  it("never passes a value where a program would read it as an option", async () => {
+    const planned = (await planAccepted("--zz-option")).filter((p) => p.text.includes("--zz-option"));
+    expect(planned.length).toBeGreaterThan(5);
+    const runs = await runInSandbox(planned);
+    const wrong = planned.filter((_, i) => {
+      const calls = runs[i].calls.split("\n");
+      return calls.some((call, at) => {
+        const program = /^(\S+)\[--zz-option\]$/.exec(call)?.[1];
+        if (!program) return false;
+        // Fine after "--", or as the value of the option before it.
+        let first = at;
+        while (first > 0 && calls[first - 1].startsWith(`${program}[`)) first--;
+        return !calls.slice(first, at).includes(`${program}[--]`) && !calls[at - 1].startsWith(`${program}[-`);
+      });
+    });
+    expect([...new Set(wrong.map((p) => `${p.label}: ${p.text}`))]).toEqual([]);
+  });
+
+  it("never lets a value change the path of a request", async () => {
+    for (const text of ["../zz", "zz/../../yy", "zz?a=b", "zz#x"]) {
+      const wrong = (await planAccepted(text)).filter((p) => new RegExp(`https?://[^' ]*/${text.replace(/[.?]/g, "\\$&")}`).test(p.text));
+      expect(wrong.map((p) => `${p.label}: ${p.text}`)).toEqual([]);
+    }
   });
 
   it.each([

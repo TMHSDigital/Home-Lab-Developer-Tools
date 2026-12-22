@@ -182,7 +182,7 @@ describe("tool input schemas", () => {
           if (Array.isArray(options)) return [key, options[0]];
           if (key === "snapshot") return [key, "latest"];
           if (key === "dashboardJson") return [key, '{"title":"Pi"}'];
-          return [key, (s as z.ZodType).safeParse("x").success ? "x" : true];
+          return [key, ["x", "/x"].find((v) => (s as z.ZodType).safeParse(v).success) ?? true];
         }),
     );
     expect(schema.safeParse(base).success).toBe(false);

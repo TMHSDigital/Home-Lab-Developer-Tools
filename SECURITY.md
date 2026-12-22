@@ -45,7 +45,7 @@ The connection is refused before any login. This is expected after the node's sy
 
 `execSSH` refuses a short list of catastrophic commands before it opens an SSH connection:
 
-- Deleting the root directory: `rm` with any form of the recursive option on `/` or `/*`
+- Deleting the root directory, a system directory such as `/etc`, or all of `/home`: `rm` with any form of the recursive option
 - `mkfs`, `dd`, `tee`, `wipefs` or a redirect that writes to a block device
 - A fork bomb
 - `chmod` that recursively opens `/` to everyone
@@ -59,7 +59,7 @@ To turn the guard off (not recommended): set `HOMELAB_ALLOW_DANGEROUS_COMMANDS=t
 ## Credentials
 
 - Passwords, tokens and request bodies are sent to the node on standard input, never on a command line, because every user of the node can read command lines in its process list. The exception is `homelab_nodeExec`, which runs your command line as you wrote it.
-- Every tool result, error, preview and dry run passes a filter that replaces the values of `HOMELAB_*` settings whose names contain `PASSWORD`, `TOKEN`, `SECRET` or similar with `****`, also in JSON, URL, base64 and hex form. Values shorter than three characters and the well-known defaults `admin`, `changeme` and `password` are not hidden, so change those defaults. If a password is also an ordinary word, that word is hidden in all output.
+- Every tool result, error, preview and dry run passes a filter that replaces the values of `HOMELAB_*` settings whose names contain `PASSWORD`, `TOKEN`, `SECRET` or similar with `****`, also in JSON, HTML, URL, base64 and hex form. This is a second line of defense with limits: it misses a value that is split over lines, cut in half by a length limit, or encoded in another way, and it finds values shorter than six characters only as whole words. Values shorter than three characters and the well-known defaults `admin`, `changeme` and `password` are not hidden, so change those defaults. If a password is also an ordinary word, that word is hidden in all output, which also shows that it is the password: use long random ones.
 - The filter knows only the credentials in this server's settings. Logs and command output can contain other secrets that live on the node.
 
 ## Dry-Run Mode

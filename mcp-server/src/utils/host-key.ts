@@ -162,7 +162,7 @@ function wildcardMatch(pattern: string, text: string): boolean {
 
 /** Load what is known about a node's key; settings that cannot be used throw here, before connecting. */
 export function hostKeyCheck(target: HostKeyTarget): HostKeyCheck {
-  const pins = target.pin.trim() ? parsePins(target) : undefined;
+  const pins = target.pin ? parsePins(target) : undefined;
   if (pins && pins.fingerprints.length === 0) throw new SSHHostKeyError(`${target.pinSetting} is empty.`);
   // With a pin, the default files are not needed, so a problem reading them must not matter.
   const known = pins && !target.knownHosts ? [] : readKnownHosts(target.knownHosts);

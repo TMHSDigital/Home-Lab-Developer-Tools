@@ -12,7 +12,7 @@ export type Section = [label: string, command: ShellCommand];
 export function sectionScript(sections: Section[]): ShellCommand {
   const parts = sections.map(
     ([label, cmd]) =>
-      sh`echo ${`=== ${label} ===`}; out=$( { ${cmd}; } 2>&1 ); rc=$?; if [ -n "$out" ]; then printf '%s\\n' "$out"; fi; if [ "$rc" -ne 0 ]; then echo "(failed with exit status $rc)"; fi; echo`,
+      sh`printf '%s\\n' ${`=== ${label} ===`}; out=$( { ${cmd}; } 2>&1 ); rc=$?; if [ -n "$out" ]; then printf '%s\\n' "$out"; fi; if [ "$rc" -ne 0 ]; then echo "(failed with exit status $rc)"; fi; echo`,
   );
   return joinCommands([...parts, sh`true`], "; ");
 }

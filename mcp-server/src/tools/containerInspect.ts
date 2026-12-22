@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { redact } from "../utils/secrets.js";
 import { execSSH } from "../utils/ssh-api.js";
 import { errorResponse } from "../utils/response.js";
 import { nodeParam } from "../utils/node-param.js";
@@ -76,7 +77,7 @@ export function formatInspect(service: string, output: string): string {
   if (state.Health) {
     lines.push(`Health: ${state.Health.Status ?? "unknown"} (failing streak ${state.Health.FailingStreak ?? 0})`);
     for (const entry of (state.Health.Log ?? []).slice(-3)) {
-      lines.push(`  ${entry.End ?? ""} exit ${entry.ExitCode ?? "?"}: ${(entry.Output ?? "").trim().split("\n")[0].slice(0, 200)}`);
+      lines.push(`  ${entry.End ?? ""} exit ${entry.ExitCode ?? "?"}: ${redact(entry.Output ?? "").trim().split("\n")[0].slice(0, 200)}`);
     }
   }
   const sample = stats.trim();

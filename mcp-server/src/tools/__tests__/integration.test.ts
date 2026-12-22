@@ -102,7 +102,7 @@ describe("integration tests (mocked SSH)", () => {
       const script = String(buildDiagnosticsScript());
       expect(() => assertCommandSafe(script)).not.toThrow();
       for (const label of ["OS", "Kernel", "Docker", "Containers", "Memory", "Disk", "Uptime", "Node.js", "Network"]) {
-        expect(script).toContain(`echo '=== ${label} ==='`);
+        expect(script).toContain(`'=== ${label} ==='`);
       }
       expect(script).toContain("(failed with exit status $rc)");
     });

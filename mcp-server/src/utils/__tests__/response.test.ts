@@ -45,6 +45,12 @@ describe("errorResponse", () => {
 });
 
 describe("TailBuffer and completeJson", () => {
+  it("starts at a whole line after a cut", () => {
+    const buf = new TailBuffer(10_000);
+    buf.push(Buffer.from(`${"x".repeat(5000)}half a line\n${"y".repeat(9_990)}\n`));
+    expect(buf.toString().split("\n").slice(1).join("\n")).toBe(`${"y".repeat(9_990)}\n`);
+  });
+
   it("marks a cut with TRUNCATION_MARKER, which completeJson refuses", () => {
     const buf = new TailBuffer(8);
     buf.push(Buffer.from('{"items":[1,2,3,4,5]}'));

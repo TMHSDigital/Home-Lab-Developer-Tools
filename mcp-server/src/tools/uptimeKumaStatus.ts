@@ -111,7 +111,7 @@ export function register(server: McpServer): void {
         if (!SLUG_RE.test(slug)) {
           return errorResponse(
             new Error(
-              `Invalid Uptime Kuma status page slug "${slug}" (HOMELAB_UPTIME_KUMA_SLUG). ` +
+              "Invalid Uptime Kuma status page slug (slug, or HOMELAB_UPTIME_KUMA_SLUG). " +
                 "Use lowercase letters, digits and '-'.",
             ),
           );

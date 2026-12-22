@@ -8,15 +8,7 @@ import { UnsafeCommandError } from "./errors.js";
  * What protects tool arguments is the quoting in shell.ts, not this.
  */
 
-/** Matched against the raw text, in addition to the parsed commands below. */
-const DANGEROUS_PATTERNS: Array<[RegExp, string]> = [
-  [/\brm\s+-[a-z]*r[a-z]*f?[a-z]*\s+(--no-preserve-root\s+)?\/(\s|\*|$)/i, "rm -rf /"],
-  [/\bmkfs(\.\w+)?\s+\/dev\//i, "mkfs on block device"],
-  [/\bdd\b[^|;&]*\bof=\/dev\//i, "dd to block device"],
-  [/([\w:]{1,32})\s*\(\)\s*\{\s*\1\s*\|\s*\1\s*&\s*\}\s*;\s*\1/, "fork bomb"],
-  [/\bchmod\s+-R\s+777\s+\//, "chmod -R 777 /"],
-  [/\b(curl|wget)\b[^|]*\|\s*(sudo\s+)?(sh|bash)\b/i, "curl|sh pipe"],
-];
+const FORK_BOMB = /([\w:]{1,32})\s*\(\)\s*\{\s*\1\s*\|\s*\1\s*&\s*\}\s*;\s*\1/;
 
 /** Stands in a word's text where a command or process substitution was. */
 const SUBSTITUTION = "\u0000";
@@ -31,6 +23,8 @@ interface SimpleCommand {
   words: Word[];
   /** Files the command writes to with > or >>. */
   writes: string[];
+  /** Text given as standard input by a here-document or here-string. */
+  input: string;
 }
 type Pipeline = SimpleCommand[];
 
@@ -54,7 +48,9 @@ function untilClosed(text: string, start: number): [string, number] {
 function parse(text: string): Pipeline[] {
   const pipelines: Pipeline[] = [];
   let pipeline: Pipeline = [];
-  let command: SimpleCommand = { words: [], writes: [] };
+  let command: SimpleCommand = { words: [], writes: [], input: "" };
+  /** Here-documents whose text starts after the next line break. */
+  let documents: Array<{ command: SimpleCommand; end: string; tabs: boolean }> = [];
   let word: Word | undefined;
   let redirect = "";
   let i = 0;
@@ -63,6 +59,8 @@ function parse(text: string): Pipeline[] {
   const endWord = () => {
     if (!word) return;
     if (redirect.includes(">")) command.writes.push(word.text);
+    if (redirect === "<<<") command.input += `${word.text}\n`;
+    if (redirect === "<<" || redirect === "<<-") documents.push({ command, end: word.text, tabs: redirect === "<<-" });
     // A redirect's target is no argument, but commands inside it still run.
     if (!redirect) command.words.push(word);
     else if (word.inner.length > 0) command.words.push({ text: "", inner: word.inner });
@@ -73,7 +71,7 @@ function parse(text: string): Pipeline[] {
     endWord();
     redirect = "";
     if (command.words.length > 0 || command.writes.length > 0) pipeline.push(command);
-    command = { words: [], writes: [] };
+    command = { words: [], writes: [], input: "" };
   };
   const endPipeline = () => {
     endCommand();
@@ -133,9 +131,22 @@ function parse(text: string): Pipeline[] {
     } else if (c === "|" && next !== "|") {
       endCommand();
       i += next === "&" ? 2 : 1;
+    } else if (c === "(" && pipeline.length > 0 && !word && command.words.length === 0) {
+      i++; // A group right after a pipe reads from it: a | (b)
     } else if (/[;&|()\n]/.test(c)) {
       endPipeline();
       i++;
+      if (c !== "\n") continue;
+      for (const { command: reader, end, tabs } of documents) {
+        while (i < text.length) {
+          const lineEnd = text.indexOf("\n", i);
+          const line = text.slice(i, lineEnd < 0 ? undefined : lineEnd).replace(tabs ? /^\t+/ : /^$/, "");
+          i = lineEnd < 0 ? text.length : lineEnd + 1;
+          if (line === end) break;
+          reader.input += `${line}\n`;
+        }
+      }
+      documents = [];
     } else if (/\s/.test(c)) {
       endWord();
       i++;
@@ -148,7 +159,7 @@ function parse(text: string): Pipeline[] {
   return pipelines;
 }
 
-const KEYWORDS = new Set(["then", "do", "else", "elif", "if", "while", "until", "!", "{", "}", "time", "coproc"]);
+const KEYWORDS = new Set(["then", "do", "else", "elif", "if", "while", "until", "!", "{", "}", "coproc"]);
 
 /** Programs that run the command in their arguments, with their options that take a value. */
 const WRAPPERS: Record<string, { values?: string; long?: string[]; operands?: number }> = {
@@ -162,45 +173,55 @@ const WRAPPERS: Record<string, { values?: string; long?: string[]; operands?: nu
   stdbuf: { values: "ioe", long: ["input", "output", "error"] },
   xargs: { values: "InPdLsaE", long: ["replace", "max-args", "max-procs", "delimiter", "max-lines", "max-chars", "arg-file"] },
   chroot: { operands: 1 },
+  time: { values: "fo", long: ["format", "output"] },
   "systemd-run": { values: "puEtMH", long: ["property", "unit", "setenv", "uid", "gid", "slice", "description", "working-directory"] },
 };
 
 const SHELLS = /^(?:ba|da|z|k|mk|a|fi)?sh$/;
 const INTERPRETERS = /^(?:python|perl|ruby|node|php)[\d.]*$/;
-const BLOCK_DEVICE = /^\/dev\/(?:sd|hd|vd|xvd|nvme|mmcblk|loop|dm-|md|mapper\/|disk\/|root$)/;
+const BLOCK_DEVICE =
+  /^\/dev\/(?:(?:sd|hd|vd|xvd)[a-z*?]+\d*|nvme\d+(?:n\d+(?:p\d+)?)?|mmcblk\d+(?:p\d+|boot\d)?|loop\d+|dm-\d+|md\d+(?:p\d+)?|(?:mapper|disk)\/.+|root)$/;
+/** Directories a system cannot run without, and the home directories. */
+const SYSTEM_DIR = /^\/(?:bin|boot|dev|etc|home|lib|lib64|proc|root|sbin|sys|usr|var)(?:\/\*)?$/;
+/** Programs that run a command given somewhere in their arguments. */
+const RUNNERS = new Set(["docker", "podman", "nsenter", "unshare", "flock", "watch", "script", "runuser", "su", "strace", "parallel"]);
 
 const nameOf = (word: Word | undefined) => (word ? word.text.slice(word.text.lastIndexOf("/") + 1) : "");
 
 /** The command that really runs: without assignments, shell keywords, sudo and the like. */
-function unwrap(words: Word[]): Word[] {
-  let rest = words;
+function unwrap(words: Word[], from = 0): Word[] {
+  let at = from;
   for (;;) {
-    const first = rest[0];
-    if (!first) return rest;
+    const first = words[at];
+    if (!first) return [];
     if (KEYWORDS.has(first.text) || /^[A-Za-z_]\w*\+?=/.test(first.text) || (first.text === "" && first.inner.length > 0)) {
-      rest = rest.slice(1);
+      at++;
+      continue;
+    }
+    if (first.text === "function") {
+      at += 2;
       continue;
     }
     const name = nameOf(first);
     const wrapper = Object.hasOwn(WRAPPERS, name) ? WRAPPERS[name] : undefined;
-    if (!wrapper) return rest;
-    let i = 1;
-    for (; i < rest.length && /^-./.test(rest[i].text); i++) {
-      const option = rest[i].text;
+    if (!wrapper) return words.slice(at);
+    at++;
+    for (; at < words.length && /^-./.test(words[at].text); at++) {
+      const option = words[at].text;
       if (option === "--") {
-        i++;
+        at++;
         break;
       }
       if (name === "command" && /^-[vV]/.test(option)) return []; // Only looks the name up.
       if (option.startsWith("--")) {
-        if (wrapper.long?.includes(option.slice(2))) i++;
+        if (wrapper.long?.includes(option.slice(2))) at++;
       } else {
         // The value follows as the next word unless it is attached: -n10.
-        const at = [...option.slice(1)].findIndex((letter) => wrapper.values?.includes(letter));
-        if (at >= 0 && at === option.length - 2) i++;
+        const letter = [...option.slice(1)].findIndex((l) => wrapper.values?.includes(l));
+        if (letter >= 0 && letter === option.length - 2) at++;
       }
     }
-    rest = rest.slice(i + (wrapper.operands ?? 0));
+    at += wrapper.operands ?? 0;
   }
 }
 
@@ -220,9 +241,11 @@ function split(args: string[]): { short: string; long: string[]; operands: strin
 /** GNU tools accept any unambiguous beginning of a long option. */
 const isRecursive = (short: string, long: string[]) => /r/i.test(short) || long.some((o) => o.length >= 3 && "recursive".startsWith(o));
 
-const isRoot = (path: string) => path.startsWith("/") && /^\/(?:\.?\*)?$/.test(posix.normalize(path).replace(/(.)\/$/, "$1"));
+const tidy = (path: string) => posix.normalize(path).replace(/(.)\/$/, "$1");
+const isRoot = (path: string) => path.startsWith("/") && /^\/(?:\.?\*)?$/.test(tidy(path));
+const isSystem = (path: string) => isRoot(path) || path.startsWith("/{") || (path.startsWith("/") && SYSTEM_DIR.test(tidy(path)));
 
-function dangerOf(words: Word[], writes: string[]): string | undefined {
+function dangerOf(words: Word[], writes: string[] = [], inRoot = false): string | undefined {
   if (writes.some((path) => BLOCK_DEVICE.test(path))) return "write to block device";
   if (writes.includes("/proc/sysrq-trigger")) return "host power off";
   const name = nameOf(words[0]);
@@ -230,13 +253,16 @@ function dangerOf(words: Word[], writes: string[]): string | undefined {
   const { short, long, operands } = split(args);
   const devices = args.some((a) => BLOCK_DEVICE.test(a));
 
-  if (name === "rm" && isRecursive(short, long) && operands.some(isRoot)) return "rm -rf /";
-  if (name === "find" && args.includes("-delete") && isRoot(operands[0] ?? "") && operands.length === 1 && args.length === 2) return "rm -rf /";
-  if (/^mkfs(?:\.|$)|^mke2fs$/.test(name) && args.some((a) => a.startsWith("/dev/"))) return "mkfs on block device";
+  if (name === "rm" && isRecursive(short, long) &&
+    operands.some((o) => isSystem(o) || (inRoot && /^(?:\.\/)?\.?\*$|^\.\/?$/.test(o)))) return "rm -rf /";
+  if (name === "find" && args.includes("-delete") && isRoot(operands[0] ?? "") &&
+    args.slice(1).every((a) => ["-delete", "-xdev", "-mount", "-depth"].includes(a))) return "rm -rf /";
+  if (/^mkfs(?:\.|$)|^mke2fs$/.test(name) && args.some((a) => a.startsWith("/dev/")) &&
+    !(/ext\d$|^mke2fs$/.test(name) && args.includes("-n"))) return "mkfs on block device";
   if (name === "wipefs" && devices && (/a/.test(short) || long.includes("all"))) return "wipefs on block device";
   if (["tee", "shred", "blkdiscard"].includes(name) && devices) return "write to block device";
   if (name === "tee" && args.includes("/proc/sysrq-trigger")) return "host power off";
-  if (name === "dd" && args.some((a) => a.startsWith("of=/dev/"))) return "dd to block device";
+  if (name === "dd" && args.some((a) => a.startsWith("of=") && BLOCK_DEVICE.test(a.slice(3)))) return "dd to block device";
   if (
     name === "chmod" && (/R/.test(short) || long.some((o) => o.length >= 3 && "recursive".startsWith(o))) &&
     operands.slice(1).some(isRoot) && /^(?:[0-7]?777|(?:a|ugo|)[+=]rwx)$/.test(operands[0])
@@ -275,54 +301,63 @@ function scriptIndex(words: Word[]): number {
 /** Whether a program at the end of a pipe runs what it reads. */
 function runsInput(words: Word[]): boolean {
   const name = nameOf(words[0]);
-  if (SHELLS.test(name)) return true;
+  // sh -c 'text' and sh file read the input as data; sh and sh -s run it.
+  if (SHELLS.test(name)) {
+    if (scriptIndex(words) > 0) return false;
+    return words.some((w, i) => i > 0 && /^-[a-z]*s$/.test(w.text)) || words.slice(1).every((w) => /^[-+]|^\/dev\/(?:stdin|fd\/0)$/.test(w.text));
+  }
   // With -c, -m, -e or a file, an interpreter treats its input as data.
   return INTERPRETERS.test(name) && words.slice(1).every((w) => w.text.startsWith("-") && !/^-[a-zA-Z]*[cmenr]/.test(w.text));
 }
 
 function find(text: string, depth: number): string | undefined {
   if (depth > MAX_DEPTH) return "commands nested too deeply to check";
+  let inRoot = false;
   for (const pipeline of parse(text)) {
-    const stages = pipeline.map((c) => ({ ...c, words: unwrap(c.words) }));
-    for (const [i, { words, writes }] of stages.entries()) {
-      const danger = dangerOf(words, writes);
+    let downloading = false;
+    /** What the previous command certainly writes to the pipe. */
+    let piped = "";
+    for (const { words: all, writes, input } of pipeline) {
+      const words = unwrap(all);
+      const danger = dangerOf(words, writes, inRoot);
       if (danger) return danger;
       const name = nameOf(words[0]);
-      const isShell = SHELLS.test(name);
+      if (name === "cd") inRoot = isRoot(words.find((w, i) => i > 0 && !w.text.startsWith("-"))?.text ?? "");
 
-      if (runsInput(words)) {
-        const before = stages.slice(0, i);
-        if (before.some((s) => isDownload(s.words))) return "curl|sh pipe";
-        const source = before.at(-1)?.words ?? [];
-        if (["echo", "printf"].includes(nameOf(source[0]))) {
-          const found = find(source.slice(1).map((w) => w.text).join(" "), depth + 1);
-          if (found) return found;
-        }
-      }
-
-      // Text that a shell runs as a command of its own.
+      // Text that is run as a command of its own.
       const scripts: string[] = [];
-      if (isShell || name === "su") {
+      if (runsInput(words)) {
+        if (downloading) return "curl|sh pipe";
+        scripts.push(input || piped);
+      }
+      downloading ||= isDownload(words);
+      const rest = () => words.slice(1).map((w) => w.text).join(" ");
+      piped = ["echo", "printf"].includes(name) ? rest() : input;
+
+      if (SHELLS.test(name) || name === "su") {
         const at = scriptIndex(words);
         if (at > 0) {
           scripts.push(words[at].text);
           if (words[at].text.trimStart().startsWith(SUBSTITUTION) && downloads(words[at])) return "curl|sh pipe";
         } else if (words.slice(1).some((w) => (w.text === SUBSTITUTION || w.text === "") && downloads(w))) return "curl|sh pipe";
       }
-      if (name === "eval") scripts.push(words.slice(1).map((w) => w.text).join(" "));
+      if (name === "eval") scripts.push(rest());
       if (["eval", "source", "."].includes(name) && words[1]?.text.startsWith(SUBSTITUTION) && downloads(words[1])) return "curl|sh pipe";
-      if (name === "find") {
-        for (const [at, word] of words.entries()) {
-          if (/^-(?:exec|ok)(?:dir)?$/.test(word.text)) {
-            const nested = unwrap(words.slice(at + 1));
-            const found = dangerOf(nested, []) ??
-              (SHELLS.test(nameOf(nested[0])) && scriptIndex(nested) > 0 ? find(nested[scriptIndex(nested)].text, depth + 1) : undefined);
-            if (found) return found;
-          }
+      if (name === "ssh") scripts.push(words.slice(sshCommand(words)).map((w) => w.text).join(" "));
+      if (name === "find" || RUNNERS.has(name)) {
+        for (let at = 1; at < Math.min(words.length, 64); at++) {
+          if (name === "find" ? !/^-(?:exec|ok)(?:dir)?$/.test(words[at - 1].text) : !startsCommand(name, words, at)) continue;
+          const nested = unwrap(words, at);
+          const found = dangerOf(nested);
+          if (found) return found;
+          const script = SHELLS.test(nameOf(nested[0])) ? scriptIndex(nested) : -1;
+          if (script > 0) scripts.push(nested[script].text);
+          else if (["watch", "flock", "script"].includes(name) && /\s/.test(words[at].text)) scripts.push(words[at].text);
+          if (script > 0) break;
         }
       }
       for (const script of scripts) {
-        const found = find(script, depth + 1);
+        const found = script && find(script, depth + 1);
         if (found) return found;
       }
     }
@@ -334,11 +369,26 @@ function find(text: string, depth: number): string | undefined {
   return undefined;
 }
 
+/**
+ * Whether a runner's command may start at this word. Its options are not
+ * known here, so rm and the shells count anywhere; other names, which can
+ * just as well name a container, only right after a plain word.
+ */
+function startsCommand(runner: string, words: Word[], at: number): boolean {
+  const name = nameOf(words[at]);
+  if (name === "rm" ? !["rm", "volume", "image", "container", "network"].includes(words[at - 1].text) && at > 1 : SHELLS.test(name)) return true;
+  return !["docker", "podman"].includes(runner);
+}
+
+/** The index of the remote command in ssh's arguments. */
+function sshCommand(words: Word[]): number {
+  let at = 1;
+  while (at < words.length && words[at].text.startsWith("-")) at += /^-[bcDEeFIiJLlmOopQRSWw]$/.test(words[at].text) ? 2 : 1;
+  return at + 1;
+}
+
 export function assertCommandSafe(command: string): void {
   if (process.env.HOMELAB_ALLOW_DANGEROUS_COMMANDS === "true") return;
-  for (const [re, label] of DANGEROUS_PATTERNS) {
-    if (re.test(command)) throw new UnsafeCommandError(command, label);
-  }
-  const danger = find(command, 0);
+  const danger = FORK_BOMB.test(command) ? "fork bomb" : find(command, 0);
   if (danger) throw new UnsafeCommandError(command, danger);
 }

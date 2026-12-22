@@ -16,8 +16,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Service credentials and request bodies travel on standard input instead of on the command line, so other users of the node cannot see them in its process list. A `HOMELAB_BACKUP_REPO` URL that contains a password is passed to restic through its environment.
 - Every tool result, error, preview and dry run hides the configured passwords and tokens, also when they are encoded. Dry runs describe a command's input without showing credentials.
 - Errors about `HOMELAB_NODES` name the line and column of the problem without quoting the setting. A private key pasted into `HOMELAB_PI_KEY_PATH` gets a clear error that does not repeat it.
-- The runtime command guard reads commands as a shell does, so it recognizes other spellings of the commands it refuses (split options, `shutdown now`, `sh -c`), and no longer refuses text that only mentions them, such as `echo 'a; poweroff'`.
-- `homelab_composeUp`, `homelab_composeDown` and `homelab_composePull` accept `stacks` inside `HOMELAB_COMPOSE_DIR` or listed in `HOMELAB_COMPOSE_FILES`.
+- The runtime command guard reads commands as a shell does, so it recognizes other spellings of the commands it refuses (split options, `shutdown now`, `sh -c`) and deleting system directories, and no longer refuses text that only mentions them or harmless uses such as `dd ... of=/dev/null`.
+- `homelab_composeUp`, `homelab_composeDown` and `homelab_composePull` accept `stacks` inside `HOMELAB_COMPOSE_DIR` or listed in `HOMELAB_COMPOSE_FILES`; a file that is not listed must end in `.yml` or `.yaml`.
+- `homelab_backupRestore` takes an absolute or `~/` path as `target`; `~/` now means the SSH user's home directory.
 
 ## [0.32.1] - 2026-12-21
 

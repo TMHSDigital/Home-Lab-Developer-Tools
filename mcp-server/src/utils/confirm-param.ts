@@ -8,21 +8,18 @@ export const confirmParam = {
     .describe("Safety gate. Must be true to proceed; when false, the tool returns a preview of what it would run."),
 };
 
-/** What a confirm-gated tool would run, shown when it is called without confirm. */
+/**
+ * What a confirm-gated tool would run, shown when it is called without confirm.
+ * Commands carry no credentials, so the text is shown whole: whoever approves
+ * it must see everything that would run. tool-registry.ts still hides
+ * configured credentials in it, as in every result.
+ */
 export interface ConfirmPreview {
   node?: string;
   /** Built lazily so invalid arguments are reported in the preview. */
   commands: () => ShellCommand[];
   /** Extra steps the commands alone do not show (pre-checks, follow-ups). */
   note?: string;
-}
-
-/** Hide credentials that commands carry inline (basic auth, bearer tokens, JSON passwords). */
-export function maskCredentials(text: string): string {
-  return text
-    .replace(/(-u\s+')(?:[^']|'\\'')*'/g, "$1****'")
-    .replace(/(Authorization:\s*Bearer\s+)(?:[^'"\n]|'\\'')+/gi, "$1****")
-    .replace(/("(?:password|secret|token)"\s*:\s*")[^"]*"/gi, '$1****"');
 }
 
 function message(error: unknown): string {
@@ -39,15 +36,15 @@ function renderPreview(preview: ConfirmPreview): string {
     lines.push(commands.length > 1 ? "Commands:" : "Command:");
     for (const built of commands) {
       const command = String(built);
-      lines.push(`  ${maskCredentials(built.describe())}`);
+      lines.push(`  ${built.describe()}`);
       try {
         assertCommandSafe(command);
       } catch (error) {
-        lines.push(`  -> would be blocked: ${maskCredentials(message(error))}`);
+        lines.push(`  -> would be blocked: ${message(error)}`);
       }
     }
   } catch (error) {
-    lines.push(`Preview unavailable: ${maskCredentials(message(error))}`);
+    lines.push(`Preview unavailable: ${message(error)}`);
   }
   if (preview.note) lines.push(preview.note);
   return lines.join("\n");

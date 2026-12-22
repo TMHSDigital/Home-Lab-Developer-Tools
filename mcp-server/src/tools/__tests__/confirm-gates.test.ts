@@ -11,7 +11,7 @@ import { useSSHMock } from "./helpers/mock-ssh.js";
 
 import { execSSH } from "../../utils/ssh-api.js";
 import { TOOLS } from "../../tool-registry.js";
-import { rawHandlerOf } from "./helpers/capture.js";
+import { capture, rawHandlerOf } from "./helpers/capture.js";
 
 
 const mockExecSSH = vi.mocked(execSSH);
@@ -54,6 +54,20 @@ async function load(file: string) {
 describe("confirm gate", () => {
   beforeEach(() => {
     mockExecSSH.mockResolvedValue("installed");
+  });
+
+  it.each([
+    `echo " -u '"; touch /tmp/x; echo "'"`,
+    "echo http://a:$(touch$IFS/tmp/x)@b",
+    `curl -H "Authorization: Bearer $(cat /tmp/x)" http://localhost`,
+  ])("previews the whole command of nodeExec: %s", async (command) => {
+    const text = (await (await load("nodeExec"))({ node: "nas", command, confirm: false })).content[0].text;
+    expect(text).toContain(`\n  ${command}`);
+  });
+
+  it("covers every tool that has a confirm argument", () => {
+    const gated = Object.keys(TOOLS).filter((tool) => "confirm" in capture(TOOLS[tool] as Register).shape);
+    expect(GATED.map(([, file]) => file).sort()).toEqual(gated.sort());
   });
 
   it.each(GATED)("%s does nothing without confirm=true", async (_tool, file, args) => {

@@ -14,6 +14,9 @@ export function maxOutputBytes(): number {
   return Number.isFinite(n) && n > 0 ? n : DEFAULT_MAX_OUTPUT_BYTES;
 }
 
+/** Longest unfinished first line that is dropped after a cut. */
+const MAX_PARTIAL_LINE = 8192;
+
 /**
  * Collects raw output chunks and keeps only the last `maxBytes` bytes.
  * Decoding happens once at the end so multibyte UTF-8 characters split
@@ -53,6 +56,10 @@ export class TailBuffer {
       // Skip UTF-8 continuation bytes left over from the cut.
       let start = 0;
       while (start < buf.length && start < 4 && (buf[start] & 0xc0) === 0x80) start++;
+      // Start at a whole line when one is near: half a line can be the end of a
+      // credential, which redact() would no longer recognize.
+      const lineEnd = buf.subarray(0, MAX_PARTIAL_LINE).indexOf(0x0a);
+      if (lineEnd >= 0 && buf.length > MAX_PARTIAL_LINE) start = lineEnd + 1;
       buf = buf.subarray(start);
       return `${TRUNCATION_MARKER} showing last ${buf.length} of ${this.total} bytes]\n` + buf.toString("utf8");
     }
