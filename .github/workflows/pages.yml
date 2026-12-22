@@ -7,10 +7,11 @@ on:
     paths:
       - "skills/**"
       - "rules/**"
-      - "mcp-tools.json"
-      - "site.json"
-      - ".cursor-plugin/plugin.json"
-      - "assets/**"
+      - "mcp-server/src/**"
+      - "mcp-server/demo/recordings.json"
+      - "mcp-server/README.md"
+      - "mcp-server/package.json"
+      - "site/**"
   workflow_dispatch:
 
 permissions:
@@ -31,23 +32,19 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
-          repository: TMHSDigital/Developer-Tools-Directory
-          # Pinned: this job can deploy Pages. v1.20.0 plus a Jinja2 floor bump.
-          ref: 2c7a7fec926758076fb0af2a2252a6566c0663ad
-          path: _template
-          sparse-checkout: site-template
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: mcp-server/package-lock.json
 
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
-        with:
-          python-version: "3.12"
-
-      - name: Install dependencies
-        run: pip install -r _template/site-template/requirements.txt
+      # The page reads its tool list from the built server.
+      - name: Build the MCP server
+        working-directory: mcp-server
+        run: npm ci && npm run build
 
       - name: Build site
-        run: python _template/site-template/build_site.py --repo-root . --out docs
+        run: node site/build.mjs --out docs --publish
 
       - name: Configure Pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
