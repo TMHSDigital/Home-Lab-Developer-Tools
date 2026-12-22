@@ -92,7 +92,7 @@ describe("node registry", () => {
       zero: { host: "zero.local", username: "ops" },
       other: { host: "other.local" },
     });
-    expect(getNodeConfig("nas")).toEqual({ host: "nas.local", username: "admin", keyPath: "~/.ssh/k", port: 22, env: {} });
+    expect(getNodeConfig("nas")).toEqual({ host: "nas.local", username: "admin", keyPath: "~/.ssh/k", port: 22, hostKey: "", env: {} });
     expect(getNodeConfig("zero").username).toBe("ops");
     expect(getNodeConfig("other").username).toBe("pi");
     expect(listNodes().map((n) => n.name)).toEqual(["default", "nas", "zero", "other"]);

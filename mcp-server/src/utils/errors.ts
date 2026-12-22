@@ -25,6 +25,17 @@ export class SSHAuthError extends SSHError {
   }
 }
 
+/**
+ * The node's host key is not trusted, so no login was tried. The suggestion
+ * is part of the message because fan-out results show only that.
+ */
+export class SSHHostKeyError extends SSHError {
+  constructor(reason: string, suggestion?: string) {
+    super(suggestion ? `${reason}\nSuggestion: ${suggestion}` : reason);
+    this.name = "SSHHostKeyError";
+  }
+}
+
 export class SSHTimeoutError extends SSHError {
   constructor(timeoutMs: number, commandStarted = false) {
     super(

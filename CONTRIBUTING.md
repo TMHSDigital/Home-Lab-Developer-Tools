@@ -56,7 +56,7 @@ bash scripts/test-ssh-e2e.sh
 
 The script binds SSH to a random loopback port and removes the container and temporary keys on exit. `HOMELAB_TEST_SSH=true` enables only the fixture suite; ordinary `npm test` skips it.
 
-The optional live-Pi suite runs weekly or through `workflow_dispatch` when the upstream repository has `PI_CONFIGURED=true` and the `PI_HOST`, `PI_USER` and base64-encoded `PI_KEY` secrets. It never runs for pull requests. Manual dispatch without `PI_CONFIGURED=true` reports a configuration error instead of silently skipping. Locally, opt in with `HOMELAB_TEST_PI=true` and the usual `HOMELAB_PI_*` settings, then run `npm test -- src/tools/__tests__/e2e.test.ts`. Each remote test has a 60-second timeout; the live disk-usage probe is limited to `/var/log`.
+The optional live-Pi suite runs weekly or through `workflow_dispatch` when the upstream repository has `PI_CONFIGURED=true` and the `PI_HOST`, `PI_USER`, `PI_HOST_KEY` (the fingerprint printed by `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` on the Pi) and base64-encoded `PI_KEY` secrets. It never runs for pull requests. Manual dispatch without `PI_CONFIGURED=true` reports a configuration error instead of silently skipping. Locally, opt in with `HOMELAB_TEST_PI=true` and the usual `HOMELAB_PI_*` settings, then run `npm test -- src/tools/__tests__/e2e.test.ts`. Each remote test has a 60-second timeout; the live disk-usage probe is limited to `/var/log`.
 
 ## Plugin Structure
 

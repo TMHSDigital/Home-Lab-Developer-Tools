@@ -42,7 +42,7 @@ jobs:
     steps:
       - name: Explain missing configuration
         run: |
-          echo '::error::Live Pi tests require PI_CONFIGURED=true and the PI_HOST, PI_USER and base64-encoded PI_KEY secrets. The independent OpenSSH fixture needs no Pi configuration.'
+          echo '::error::Live Pi tests require PI_CONFIGURED=true and the PI_HOST, PI_USER, PI_HOST_KEY and base64-encoded PI_KEY secrets. The independent OpenSSH fixture needs no Pi configuration.'
           exit 1
 
   e2e:
@@ -71,12 +71,10 @@ jobs:
       - name: Write SSH key
         env:
           PI_KEY: ${{ secrets.PI_KEY }}
-          PI_HOST: ${{ secrets.PI_HOST }}
         run: |
           mkdir -p ~/.ssh
           printf '%s' "$PI_KEY" | base64 -d > ~/.ssh/pi_key
           chmod 600 ~/.ssh/pi_key
-          ssh-keyscan -H "$PI_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
 
       - name: Run E2E tests
         run: npm test -- src/tools/__tests__/e2e.test.ts
@@ -86,6 +84,8 @@ jobs:
           HOMELAB_PI_HOST: ${{ secrets.PI_HOST }}
           HOMELAB_PI_USER: ${{ secrets.PI_USER }}
           HOMELAB_PI_KEY_PATH: /home/runner/.ssh/pi_key
+          # Output of "ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub" on the Pi.
+          HOMELAB_PI_HOST_KEY: ${{ secrets.PI_HOST_KEY }}
 
       - name: Clean up
         if: always()

@@ -41,5 +41,6 @@ fi
 # Isolate the fixture from any configured home-lab hosts or SSH agent.
 HOMELAB_TEST_SSH=true HOMELAB_TEST_PI='' HOMELAB_NODES='' HOMELAB_DRY_RUN=false \
 HOMELAB_PI_HOST=127.0.0.1 HOMELAB_PI_PORT="$port" HOMELAB_PI_USER=pi \
-HOMELAB_PI_KEY_PATH="$fixture_dir/id_ed25519" SSH_AUTH_SOCK='' \
+HOMELAB_PI_KEY_PATH="$fixture_dir/id_ed25519" HOMELAB_PI_HOST_KEY='' \
+HOMELAB_KNOWN_HOSTS="$fixture_dir/known_hosts" SSH_AUTH_SOCK='' \
   npm test -- src/tools/__tests__/ssh-e2e.test.ts

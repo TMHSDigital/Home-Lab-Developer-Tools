@@ -17,6 +17,30 @@ This project connects to remote hosts via SSH. Security considerations:
 - MCP tools execute commands on remote hosts -- review tool actions before running
 - Tools with destructive or state-changing actions require explicit `confirm=true` parameters: `homelab_piReboot`, `homelab_backupRun`, `homelab_backupRestore`, `homelab_volumeBackup`, `homelab_certRenew`, `homelab_nodeExec`, `homelab_serviceRestart`, `homelab_composeUp`, `homelab_composeDown`, `homelab_adguardFilterToggle`, `homelab_adguardRewriteSet`, `homelab_alertSilence`, `homelab_systemdControl`, `homelab_grafanaImport`, `homelab_dockerPrune`, `homelab_backupForget` (except with `dryRun=true`), and `homelab_aptUpdate` when `upgrade=true`. Called with `confirm: false`, they return a preview of the command and run nothing; a call that omits `confirm` fails input validation (`homelab_aptUpdate` is the exception: `confirm` is optional and only needed with `upgrade=true`)
 
+## Host Keys
+
+Before logging in, the server checks that the machine answering is really your node. It never accepts or saves a key by itself, and there is no setting that turns the check off.
+
+A node's key is trusted when it matches one of these:
+
+1. **A pinned key**, if set: `HOMELAB_PI_HOST_KEY` for the default node, `"hostKey"` in a `HOMELAB_NODES` entry for any other node (a string or a list). The value is a fingerprint (`SHA256:...`) or a public key line (`ssh-ed25519 AAAA...`). A pin decides alone: known_hosts is then used only for revoked keys, and only when `HOMELAB_KNOWN_HOSTS` is set.
+2. **known_hosts** otherwise: the file in `HOMELAB_KNOWN_HOSTS`, or the standard OpenSSH files (`~/.ssh/known_hosts` and the system-wide one). Hashed names, wildcards, ports and `@revoked` lines work. Host certificates (`@cert-authority`) and settings in `~/.ssh/config` are not used.
+
+### First connection
+
+If you have already used `ssh` from this computer to the same host name or address and port, nothing is needed. The name must be the same: an entry for `raspberrypi.local` does not cover the node's IP address.
+
+Otherwise:
+
+1. On the node itself (keyboard and screen, or another connection you already trust), run `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`.
+2. On the computer that runs this server, either run `ssh pi@raspberrypi.local` once and answer `yes` only if the fingerprint is the same, or put the fingerprint in `HOMELAB_PI_HOST_KEY`.
+
+If the server runs under another account or in a container, it does not see your own `known_hosts`: use the pin, or `HOMELAB_KNOWN_HOSTS`. Do not take a key from `ssh-keyscan` without comparing it: it reports whatever machine answers.
+
+### When a key has changed
+
+The connection is refused before any login. This is expected after the node's system was reinstalled; otherwise treat it as another machine posing as your node. If you expected it, compare the new fingerprint as in step 1, then run `ssh-keygen -R <host>` and `ssh` once more, or update the pin.
+
 ## Runtime Command Guard
 
 `execSSH` blocks a focused set of catastrophic command patterns before opening an SSH connection:

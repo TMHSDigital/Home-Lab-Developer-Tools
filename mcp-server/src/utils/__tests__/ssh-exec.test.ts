@@ -93,6 +93,8 @@ beforeEach(() => {
   delete process.env.HOMELAB_DRY_RUN;
   delete process.env.HOMELAB_PI_KEY_PATH;
   delete process.env.HOMELAB_NODES;
+  // A pin, so the tests do not read this user's known_hosts; host-key.test.ts covers the check.
+  vi.stubEnv("HOMELAB_PI_HOST_KEY", `SHA256:${"A".repeat(43)}`);
 });
 
 afterEach(() => {

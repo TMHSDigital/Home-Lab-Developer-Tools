@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { Client } from "ssh2";
+import { Client, type ServerHostKeyAlgorithm } from "ssh2";
 import {
   SSHError,
   SSHConnectionError,
@@ -10,6 +10,7 @@ import {
   CommandFailedError,
   DryRunError,
 } from "./errors.js";
+import { hostKeyCheck } from "./host-key.js";
 import { assertCommandSafe } from "./command-guard.js";
 import { TailBuffer, maxOutputBytes } from "./output.js";
 import { ShellCommand } from "./shell.js";
@@ -54,6 +55,8 @@ export interface NodeConfig {
   keyPath: string;
   /** SSH port (HOMELAB_PI_PORT for the default node, "port" in HOMELAB_NODES; default 22). */
   port: number;
+  /** Pinned SSH host key (HOMELAB_PI_HOST_KEY, "hostKey" in HOMELAB_NODES); empty means known_hosts decides. */
+  hostKey: string;
   /** Per-node overrides for HOMELAB_* settings (compose dir, backup repo, ports, ...). */
   env: Record<string, string>;
 }
@@ -74,12 +77,23 @@ function getDefaultConfig(): NodeConfig {
     username: process.env.HOMELAB_PI_USER || "pi",
     keyPath: process.env.HOMELAB_PI_KEY_PATH || "",
     port: parsePort(process.env.HOMELAB_PI_PORT, "HOMELAB_PI_PORT"),
+    hostKey: process.env.HOMELAB_PI_HOST_KEY || "",
     env: {},
   };
 }
 
 function optionalString(value: unknown): string {
   return typeof value === "string" ? value : "";
+}
+
+/** A pin that is present but unusable must not fall back to known_hosts. */
+function parseHostKey(name: string, value: unknown): string {
+  if (value === undefined || value === "") return "";
+  const list = Array.isArray(value) ? value : [value];
+  if (list.length === 0 || list.some((v) => typeof v !== "string" || !v.trim())) {
+    throw new SSHError(`HOMELAB_NODES entry "${name}": "hostKey" must be a host key fingerprint or a list of them.`);
+  }
+  return list.join("\n");
 }
 
 const SETTING_KEY_RE = /^HOMELAB_[A-Z0-9_]+$/;
@@ -169,7 +183,7 @@ function getNodesRegistry(): Map<string, NodeConfig> {
 
   if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
     throw new SSHError(
-            'HOMELAB_NODES must be a JSON object mapping node names to {"host", "user", "keyPath", "port", "env"}.',
+            'HOMELAB_NODES must be a JSON object mapping node names to {"host", "user", "keyPath", "port", "hostKey", "env"}.',
     );
   }
 
@@ -193,6 +207,7 @@ function getNodesRegistry(): Map<string, NodeConfig> {
       username: optionalString(c.user) || optionalString(c.username) || "pi",
       keyPath: optionalString(c.keyPath),
       port: parsePort(c.port, `HOMELAB_NODES entry "${name}"`),
+      hostKey: parseHostKey(name, c.hostKey),
       env: parseNodeEnv(name, c.env),
     });
   }
@@ -280,10 +295,18 @@ export async function execSSH(
     throw new DryRunError(getNodeConfig(node).host, shellCommand.describe());
   }
 
-  const { host, port, username, keyPath } = getNodeConfig(node);
+  const { host, port, username, keyPath, hostKey } = getNodeConfig(node);
   // Read the key before arming the timer so a bad path fails fast and
   // does not leave a pending timeout behind.
   const privateKey = loadPrivateKey(keyPath);
+  const hostCheck = hostKeyCheck({
+    host,
+    port,
+    username,
+    pin: hostKey,
+    pinSetting: !node || node === "default" ? "HOMELAB_PI_HOST_KEY" : `"hostKey" of "${node}" in HOMELAB_NODES`,
+    knownHosts: nodeSetting(node, "HOMELAB_KNOWN_HOSTS") ?? "",
+  });
 
   return new Promise((resolve, reject) => {
     const conn = new Client();
@@ -292,6 +315,7 @@ export async function execSSH(
     const stderr = new TailBuffer(maxBytes);
     let timedOut = false;
     let started = false;
+    let hostKeyError: Error | undefined;
     let activeStream: { signal?: (name: string) => unknown; close?: () => unknown } | null = null;
 
     const timer = setTimeout(() => {
@@ -374,7 +398,9 @@ export async function execSSH(
         clearTimeout(timer);
         if (timedOut) return;
 
-        if (
+        if (hostKeyError) {
+          reject(hostKeyError);
+        } else if (
           err.message.includes("authentication") ||
           err.message.includes("All configured authentication methods failed")
         ) {
@@ -395,6 +421,17 @@ export async function execSSH(
         port,
         username,
         privateKey,
+        // Runs before any login, so an unknown machine sees no key and no command.
+        algorithms: { serverHostKey: hostCheck.algorithms as ServerHostKeyAlgorithm[] },
+        hostVerifier: (key: Buffer) => {
+          try {
+            hostCheck.verify(key);
+            return true;
+          } catch (error) {
+            hostKeyError = error instanceof Error ? error : new Error(String(error));
+            return false;
+          }
+        },
         agent: process.env.SSH_AUTH_SOCK,
         readyTimeout: CONNECT_TIMEOUT_MS,
       });
