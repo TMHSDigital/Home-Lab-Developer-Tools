@@ -4,7 +4,7 @@ import { execSSH } from "../utils/ssh-api.js";
 import { nodeParam } from "../utils/node-param.js";
 import { SERVICES, servicePort, curlErrorResponse } from "../utils/service-http.js";
 import { changesState } from "../utils/annotations.js";
-import { joinCommands, lineSchema, sh, type ShellCommand, TOPIC_RE } from "../utils/shell.js";
+import { lineSchema, optionalText, sh, type ShellCommand, TOPIC_RE } from "../utils/shell.js";
 
 const SERVICE = SERVICES.ntfy;
 
@@ -18,17 +18,13 @@ const inputSchema = {
     .string()
     .min(1)
     .describe("Notification message body"),
-  title: z
-    .string()
-    .optional()
+  title: optionalText(lineSchema())
     .describe("Notification title"),
   priority: z
     .enum(["min", "low", "default", "high", "urgent"])
     .optional()
     .describe("Notification priority level"),
-  tags: z
-    .string()
-    .optional()
+  tags: optionalText(lineSchema())
     .describe("Comma-separated tags/emojis (e.g. 'warning,server')"),
 };
 
@@ -48,7 +44,11 @@ export function register(server: McpServer): void {
         if (args.title) headers.push(sh`-H ${`Title: ${args.title}`}`);
         if (args.priority) headers.push(sh`-H ${`Priority: ${args.priority}`}`);
         if (args.tags) headers.push(sh`-H ${`Tags: ${args.tags}`}`);
-        const cmd = sh`curl -sf -d ${args.message} ${headers} ${`http://localhost:${port}/${args.topic}`}`;
+        // As input, not -d: curl would read a message starting with "@" as a file name.
+        const cmd = sh`curl -sf --data-binary @- ${headers} ${`http://localhost:${port}/${args.topic}`}`.withInput(
+          args.message,
+          "the message",
+        );
         const output = await execSSH(cmd, args.node);
         return { content: [{ type: "text" as const, text: output || `Notification sent to topic '${args.topic}'.` }] };
       } catch (error) {

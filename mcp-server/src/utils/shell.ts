@@ -5,7 +5,7 @@ import { z } from "zod";
  * the template is the command; every interpolated value becomes exactly one
  * quoted shell word, whatever it contains. execSSH accepts only the
  * ShellCommand this produces, so a command cannot be put together from plain
- * strings (registration.test.ts and the type checker both enforce it).
+ * strings (shell.test.ts and the type checker both enforce it).
  */
 
 /**
@@ -20,28 +20,64 @@ function quoteWord(value: string): string {
 }
 
 /** Set once below; keeps the constructor out of reach of other modules. */
-let create: (text: string) => ShellCommand;
+let create: (text: string, input?: CommandInput) => ShellCommand;
+
+/** Data for a command's standard input, with a description that is safe to show. */
+export interface CommandInput {
+  text: string;
+  note: string;
+}
 
 /** A remote command built by `sh`. The private field makes strings and look-alikes a type error. */
 export class ShellCommand {
   readonly #text: string;
+  readonly #input: CommandInput | undefined;
 
-  private constructor(text: string) {
+  private constructor(text: string, input?: CommandInput) {
     this.#text = text;
+    this.#input = input;
   }
 
   static {
-    create = (text) => new ShellCommand(text);
+    create = (text, input) => new ShellCommand(text, input);
   }
 
   toString(): string {
     return this.#text;
   }
 
+  /** Data sent on the command's standard input, followed by end of file. */
+  get input(): CommandInput | undefined {
+    return this.#input;
+  }
+
+  /**
+   * The same command with data for its standard input: request bodies and
+   * credentials go here, so they are neither shell text nor visible in the
+   * node's process list. `note` describes the data in previews and dry
+   * runs; the data itself is never shown.
+   */
+  withInput(text: string, note: string): ShellCommand {
+    if (this.#input) throw new Error("A command can have only one input.");
+    return new ShellCommand(this.#text, { text, note });
+  }
+
+  /** The command and a description of its input, for previews and dry runs. */
+  describe(): string {
+    return this.#input ? `${this.#text}\n(input: ${this.#input.note})` : this.#text;
+  }
+
   /** True only for commands made here, whatever the type checker was told. */
   static is(value: unknown): value is ShellCommand {
     return typeof value === "object" && value !== null && #text in value;
   }
+}
+
+/** The input of the parts of a command; the parts share one standard input, so only one may have any. */
+function onlyInput(values: readonly unknown[]): CommandInput | undefined {
+  const inputs = values.flat().flatMap((v) => (ShellCommand.is(v) && v.input ? [v.input] : []));
+  if (inputs.length > 1) throw new Error("A command can have only one input.");
+  return inputs[0];
 }
 
 /** A value `sh` accepts: text becomes one word, a list one word per item, a command is inserted as it is. */
@@ -128,7 +164,7 @@ export function sh(literals: TemplateStringsArray, ...values: ShellValue[]): She
     if (i < values.length) text += render(values[i], quotes.state);
   });
   if (!quotes.balanced) throw new Error("A command template has unbalanced quotes.");
-  return create(text);
+  return create(text, onlyInput(values));
 }
 
 /** Nothing: for an optional part of a command. */
@@ -138,7 +174,7 @@ export const NOTHING = sh``;
 export function joinCommands(parts: readonly ShellCommand[], separator: " " | "; " | " && "): ShellCommand {
   if (!parts.every((p) => ShellCommand.is(p))) throw new Error("Only commands built with sh can be joined.");
   if (![" ", "; ", " && "].includes(separator)) throw new Error("Unsupported separator.");
-  return create(parts.join(separator));
+  return create(parts.join(separator), onlyInput(parts));
 }
 
 /**

@@ -39,7 +39,7 @@ function renderPreview(preview: ConfirmPreview): string {
     lines.push(commands.length > 1 ? "Commands:" : "Command:");
     for (const built of commands) {
       const command = String(built);
-      lines.push(`  ${maskCredentials(command)}`);
+      lines.push(`  ${maskCredentials(built.describe())}`);
       try {
         assertCommandSafe(command);
       } catch (error) {

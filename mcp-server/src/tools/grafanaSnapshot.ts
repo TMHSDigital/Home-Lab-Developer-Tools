@@ -11,7 +11,10 @@ const SERVICE = SERVICES.grafana;
 
 const inputSchema = {
   ...nodeParam,
-  dashboard: z.string().min(1).describe("Dashboard UID to export"),
+  dashboard: z
+    .string()
+    .regex(/^[A-Za-z0-9_-]{1,40}$/, "A dashboard UID has up to 40 letters, digits, '-' and '_'")
+    .describe("Dashboard UID to export"),
 };
 
 export function register(server: McpServer): void {

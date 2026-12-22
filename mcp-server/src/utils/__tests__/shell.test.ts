@@ -40,6 +40,16 @@ describe("sh", () => {
     expect(() => sh(["echo x"] as never)).toThrow(/template tag/);
   });
 
+  it("carries input next to the command, through nesting, and only one", () => {
+    const body = sh`curl -d @-`.withInput("private", "the body");
+    const whole = joinCommands([sh`cd /`, sh`{ ${body}; }`], "; ");
+    expect(whole.input?.text).toBe("private");
+    expect(String(whole)).toBe("cd /; { curl -d @-; }");
+    expect(whole.describe()).toBe("cd /; { curl -d @-; }\n(input: the body)");
+    expect(() => sh`${body}; ${body}`).toThrow(/only one input/);
+    expect(() => whole.withInput("more", "x")).toThrow(/only one input/);
+  });
+
   it("expands ~ and keeps the rest of a path as data", () => {
     expect(String(pathWord("~/my $x"))).toBe(`"$HOME"/'my $x'`);
     expect(String(pathWord("/srv/~"))).toBe("'/srv/~'");

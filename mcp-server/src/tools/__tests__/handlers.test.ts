@@ -628,7 +628,7 @@ describe("grafanaSnapshot", () => {
 describe("grafanaImport", () => {
   const args = { dashboardJson: '{"title":"Pi"}', confirm: true };
   const success = JSON.stringify({ status: "success", uid: "pi", url: "/d/pi/pi" });
-  const payload = () => JSON.parse(mockExecSSH.mock.calls[0][2]!.stdin!);
+  const payload = () => JSON.parse((mockExecSSH.mock.calls[0][2] as { stdin: string }).stdin);
 
   it("imports a raw dashboard via stdin and returns its UID and URL", async () => {
     const dashboard = { title: "台北's Pi", panels: [{ description: "private-json; $(touch /tmp/never)" }] };
@@ -1300,7 +1300,7 @@ describe("ntfySend", () => {
   it("publishes a quoted body with optional headers and reports empty success output", async () => {
     mockExecSSH.mockResolvedValueOnce("");
     const result = await invoke("ntfySend", { topic: "alerts", message: "Pi's backup finished", title: "Backup", priority: "high", tags: "white_check_mark", node: "nas" });
-    expect(cmd()).toContain("-d 'Pi'\\''s backup finished'");
+    expect(cmd()).toContain("--data-binary @-");
     expect(cmd()).toContain("-H 'Title: Backup' -H 'Priority: high' -H 'Tags: white_check_mark'");
     expect(cmd()).toContain("'http://localhost:8080/alerts'");
     expect(mockExecSSH.mock.calls[0][1]).toBe("nas");

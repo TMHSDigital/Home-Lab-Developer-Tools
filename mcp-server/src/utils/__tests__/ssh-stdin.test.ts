@@ -44,7 +44,7 @@ describe("SSH stdin transport", () => {
       vi.stubEnv("HOMELAB_PI_PORT", String(address.port));
       vi.stubEnv("HOMELAB_PI_KEY_PATH", "");
       vi.stubEnv("SSH_AUTH_SOCK", "");
-      await expect(execSSH(userCommandLine("receive-input"), undefined, { stdin: input, timeoutMs: 5000 })).resolves.toBe("received");
+      await expect(execSSH(userCommandLine("receive-input").withInput(input, "test data"), undefined, { timeoutMs: 5000 })).resolves.toBe("received");
       expect(eof).toBe(true);
       expect(Buffer.concat(received).toString("utf8")).toBe(input);
     } finally {

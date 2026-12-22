@@ -142,15 +142,15 @@ describe("execSSH with a mocked SSH client", () => {
   it("writes optional stdin, including empty input, and leaves other channels open", async () => {
     await execSSH(userCommandLine("cat"));
     expect(state.stdin).toBeUndefined();
-    await execSSH(userCommandLine("cat"), undefined, { stdin: "" });
+    await execSSH(userCommandLine("cat").withInput("", "test data"));
     expect(state.stdin).toBe("");
-    await execSSH(userCommandLine("cat"), undefined, { stdin: "台北\n'$(literal)'" });
+    await execSSH(userCommandLine("cat").withInput("台北\n'$(literal)'", "test data"));
     expect(state.stdin).toBe("台北\n'$(literal)'");
   });
 
   it("does not send stdin in dry-run mode", async () => {
     vi.stubEnv("HOMELAB_DRY_RUN", "true");
-    await expect(execSSH(userCommandLine("cat"), undefined, { stdin: "private payload" })).rejects.toThrow(/dry-run/);
+    await expect(execSSH(userCommandLine("cat").withInput("private payload", "test data"))).rejects.toThrow(/dry-run/);
     expect(state.stdin).toBeUndefined();
   });
 
