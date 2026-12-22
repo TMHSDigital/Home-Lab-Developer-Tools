@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- New GitHub Pages site, built from this repository by `site/build.mjs`: a manual with a chapter each for home lab owners, developers and newcomers. Tools, parameters, skills, rules and settings are read from the project itself. Old links such as `#install` still work.
+- New README and npm page, with drawings made by `site/pictures.mjs` in light, dark and phone versions, and a short recorded repair.
+- American spelling throughout the documentation, checked by `scripts/spelling.py`.
+
+### Fixed
+
+- Install instructions: the Claude Code command registers the server for every folder, the Cursor block names its transport, and the Cursor plugin is cloned into `~/.cursor/plugins/local` instead of being linked.
+
+### Added
+
+- `mcp-server/demo`: a simulated Pi and a recorder for the examples on the site. It uses made-up names and needs no real server.
+- Checks that stop a release or a Pages deploy while a draft note is left in the text.
+
 ## [0.33.0] - 2026-12-22
 
 ### Changed
@@ -261,7 +276,7 @@ See [release notes](https://github.com/TMHSDigital/Home-Lab-Developer-Tools/rele
 
 ### Added
 
-- `homelab_systemdControl` starts, stops, restarts, reloads, enables or disables a native systemd unit (requires confirm=true), validates the unit name, refuses to stop or disable the SSH unit, and reports whether the unit is active and enabled afterwards. The security-hardening, storage-management and ansible-workflows skills use it instead of free-form `systemctl` commands through `homelab_nodeExec`.
+- `homelab_systemdControl` starts, stops, restarts, reloads, enables or disables a native systemd unit (requires confirm=true), validates the unit name, refuses to stop or disable the SSH unit, and reports whether the unit is active and enabled afterward. The security-hardening, storage-management and ansible-workflows skills use it instead of free-form `systemctl` commands through `homelab_nodeExec`.
 
 ## [0.23.0] - 2026-11-19
 
@@ -283,7 +298,7 @@ The changes below shipped across 0.17.1 to 0.22.2 and were not sorted by version
 - `node: "all"` on `homelab_nodeStatus`, `homelab_piStatus` and `homelab_serviceHealth` queries every registered node in parallel and returns one section per node, with per-node errors for offline nodes.
 - `HOMELAB_BACKUP_SCRIPT` (per-node overridable) sets the script `homelab_backupRun` runs; default `/opt/backup/backup.sh`.
 - `homelab_alertSilences` lists Alertmanager silences (optionally by state), and `homelab_alertSilence` creates a silence from label matchers, a duration and a comment, or expires one by ID (requires confirm=true). The alerting-rules skill and the pre-reboot-checklist prompt use them for maintenance windows.
-- Confirm-gated tools called without `confirm: true` now return a preview instead of only "cancelled": the target node and host, the command they would run (credentials masked), whether the command guard would block it, and any extra steps. Nothing is executed.
+- Confirm-gated tools called without `confirm: true` now return a preview instead of only "canceled": the target node and host, the command they would run (credentials masked), whether the command guard would block it, and any extra steps. Nothing is executed.
 - Configurable SSH port: `HOMELAB_PI_PORT` for the default node and an optional `port` in `HOMELAB_NODES` entries (default 22, validated 1-65535). `homelab_sshTest` and `homelab_nodeList` show the port.
 
 ### Changed
@@ -413,7 +428,7 @@ See [release notes](https://github.com/TMHSDigital/Home-Lab-Developer-Tools/rele
 
 - `homelab_serviceRestart`, `homelab_composeUp`, and `homelab_composeDown` now require `confirm=true` to proceed. Calls without it return a cancellation message and make no changes.
 - Default SSH host changed from personal hostname to generic `raspberrypi.local`; default user changed from personal username to `pi`. Override via `HOMELAB_PI_HOST` and `HOMELAB_PI_USER`.
-- All confirm-gated tools now use the shared `confirmParam`/`confirmCancelled` helpers for consistent messaging (standardizes "aborted" -> "cancelled" in `certRenew` and `nodeExec`).
+- All confirm-gated tools now use the shared `confirmParam`/`confirmCancelled` helpers for consistent messaging (standardizes "aborted" -> "canceled" in `certRenew` and `nodeExec`).
 - `composePull` remains ungated (pull only downloads images, does not change running state).
 
 ## [0.13.3] - 2026-05-22

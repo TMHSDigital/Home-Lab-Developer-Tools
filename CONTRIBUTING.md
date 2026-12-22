@@ -17,12 +17,18 @@
 
 ### Plugin development
 
-Symlink the repo to your Cursor plugins directory:
+Cursor loads local plugins from `~/.cursor/plugins/local`, and skips links to folders kept elsewhere, so clone there. This follows Cursor's documentation and has not been tested inside Cursor:
 
-**Windows (PowerShell as Admin):**
-```powershell
-New-Item -ItemType SymbolicLink -Path "$env:USERPROFILE\.cursor\plugins\home-lab-developer-tools" -Target (Get-Location)
+```bash
+git clone https://github.com/YOUR_USERNAME/Home-Lab-Developer-Tools.git "$HOME/.cursor/plugins/local/home-lab-developer-tools"
+cd "$HOME/.cursor/plugins/local/home-lab-developer-tools/mcp-server"
+npm install
+npm run build
 ```
+
+Then run "Developer: Reload Window". The plugin's `mcp.json` starts the server from `mcp-server/dist`, which is why it needs the build.
+
+To load the skills in Claude Code for one session, run `claude --plugin-dir <path to this repository>`.
 
 ### MCP server development
 
@@ -229,8 +235,8 @@ export function register(server: McpServer): void {
 3. Add the tool to `TOOLS` in `mcp-server/src/tool-registry.ts` (import plus one map entry). `index.ts` registers every entry, and the input-validation and confirm-gate tests read the same map.
 4. Add tests in `mcp-server/src/tools/__tests__/`: input validation cases in `input-validation.test.ts`, a handler test in `handlers.test.ts` for the command it runs and how it reports errors, and for a gated tool an entry in `confirm-gates.test.ts` and in the gated lists of `registration.test.ts`, `CLAUDE.md` and `SECURITY.md`.
 5. Update the docs that `registration.test.ts` checks:
-   - Add the tool to the tool tables in `README.md`, `CLAUDE.md` and `mcp-server/README.md`, add its category to `TOOL_CATEGORIES` in `mcp-server/src/manifest.ts`, and run `npm run gen:manifest` to regenerate `mcp-tools.json`.
-   - Update the tool count in `.cursor-plugin/plugin.json` (description), `mcp-server/package.json` (description), `README.md` (stat line, badge and category heading), `CLAUDE.md` (`## MCP Tools (N)`), `mcp-server/README.md`, `AGENTS.md` and `site.json`.
+   - Add the tool to the tool tables in `CLAUDE.md` and `mcp-server/README.md`, add its category to `TOOL_CATEGORIES` in `mcp-server/src/manifest.ts`, and run `npm run gen:manifest` to regenerate `mcp-tools.json`.
+   - Update the tool count in `.cursor-plugin/plugin.json` (description), `mcp-server/package.json` (description), `README.md` (repository list and the "All N tools" link), `CLAUDE.md` (`## MCP Tools (N)`), `mcp-server/README.md`, `AGENTS.md` and `site.json`.
    - Add a line to the `[Unreleased]` section of `CHANGELOG.md`.
 6. Run `cd mcp-server && npm run build && npm test && npm run typecheck`. To run the live tests against a real Pi as well, set `HOMELAB_TEST_PI=true` with the usual `HOMELAB_PI_*` settings.
 

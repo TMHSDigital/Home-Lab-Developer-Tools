@@ -1,8 +1,73 @@
-# Home Lab MCP Server
+<p align="center"><img src="https://raw.githubusercontent.com/TMHSDigital/Home-Lab-Developer-Tools/main/assets/readme/hero-light.svg" alt="A small home server taken apart in a row: lid, fan, board, case and backup drive"></p>
 
-MCP (Model Context Protocol) server for home lab operations. Connects to a Raspberry Pi (or multiple nodes) via SSH and provides 62 tools for system management, Docker Compose stacks, service monitoring, networking, backups, disaster recovery, security auditing, log analysis, notifications, OS management, certificate lifecycle, multi-node management, and diagnostics. Every tool except `homelab_nodeList` takes a `node` parameter to target a node from `HOMELAB_NODES` (optional, except for `homelab_nodeExec` and `homelab_nodeStatus` where it is required). Read-only status tools such as `homelab_piStatus`, `homelab_serviceHealth`, `homelab_backupStatus` and `homelab_diskUsage` also accept `node: "all"` to query every node in parallel. State-changing tools require `confirm: true` and return a preview with `confirm: false`.
+<h1 align="center">Home Lab MCP Server</h1>
+
+<p align="center"><strong>Lets your AI assistant check and repair your home server over SSH.</strong></p>
+
+<p align="center"><a href="https://tmhsdigital.github.io/Home-Lab-Developer-Tools/">Website</a> &nbsp;|&nbsp; <a href="#setup">Setup</a> &nbsp;|&nbsp; <a href="#tools">Tools</a> &nbsp;|&nbsp; <a href="#configuration">Settings</a> &nbsp;|&nbsp; <a href="https://github.com/TMHSDigital/Home-Lab-Developer-Tools">Source</a></p>
+
+This MCP server runs on your computer, connects to a Raspberry Pi or another Debian or Ubuntu machine over SSH, and provides 62 tools for its containers, backups, monitoring, DNS, certificates, updates and logs. Nothing is installed on the home server.
+
+<p align="center"><img src="https://raw.githubusercontent.com/TMHSDigital/Home-Lab-Developer-Tools/main/assets/readme/demo-light.svg" alt="A repair in five steps. The recipes site is down. The assistant lists the containers, looks at the failing one, reads its log, previews a restart, then runs it. The container is healthy again."></p>
+
+<p align="center"><sub>Recorded on a simulated Pi. The tool results are real output; the question, the choice of tools and the closing answer were written by hand.</sub></p>
+
+## Setup
+
+You need Node.js 22.12 or newer, and an SSH key that already signs in to your server. Change the three values to match your server. A key with a passphrase only works through an SSH agent that sets `SSH_AUTH_SOCK`, with `HOMELAB_PI_KEY_PATH` left out. On Windows, a separate key without a passphrase is simpler. New to this? [Start from nothing](https://tmhsdigital.github.io/Home-Lab-Developer-Tools/#new).
+
+**Claude Code**, in any terminal:
+
+```bash
+claude mcp add --scope user homelab -e HOMELAB_PI_HOST=raspberrypi.local -e HOMELAB_PI_USER=pi -e HOMELAB_PI_KEY_PATH=~/.ssh/id_ed25519 -- npx -y @tmhs/homelab-mcp
+```
+
+**Cursor**, in `.cursor/mcp.json` in your home folder. Other clients that start MCP servers over stdio use the same values:
+
+```json
+{
+  "mcpServers": {
+    "homelab": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@tmhs/homelab-mcp"],
+      "env": {
+        "HOMELAB_PI_HOST": "raspberrypi.local",
+        "HOMELAB_PI_USER": "pi",
+        "HOMELAB_PI_KEY_PATH": "~/.ssh/id_ed25519"
+      }
+    }
+  }
+}
+```
+
+Then ask your assistant: "Can you reach my Pi?" It should answer with the server's name and how long it has been running. The first start downloads the package and can take a minute; if the assistant gives up waiting, start it again.
+
+Each tool also needs the program it manages on your home server, such as Docker or restic. The backup, firewall and some system tools use `sudo`, so that account needs passwordless `sudo` for those commands. Compose files are expected in `/opt/homelab/docker` and backups in `/mnt/backup/restic`; both can be changed in the [settings](#configuration).
+
+Tested on Windows with version 0.32.1: npx, the npm install, the build from source, and Claude Code. The Cursor and VS Code steps follow those editors' own documentation and have not been tried inside them. Nothing here has been tested on a Mac or Linux yet.
+
+**From source**, use `node` as the command and the full path to `mcp-server/dist/index.js` as its argument, after:
+
+```bash
+git clone https://github.com/TMHSDigital/Home-Lab-Developer-Tools.git
+cd Home-Lab-Developer-Tools/mcp-server
+npm install
+npm run build
+```
+
+## Before you change anything
+
+- Most of the tools only look: status, logs, lists and searches.
+- Tools that restart, stop, delete, restore or reconfigure something need `confirm: true`. With `confirm: false` they show which home server and which command, and run nothing. `homelab_aptUpdate` asks only before an upgrade.
+- `homelab_composePull` and `homelab_ntfySend` act without that step. One downloads images without starting them; the other sends a notification.
+- Your assistant is the one that fills in `confirm`. Keep its own permission prompts turned on, and read the preview before you agree.
+
+[Which tools change things](https://tmhsdigital.github.io/Home-Lab-Developer-Tools/#safety) lists them all.
 
 ## Tools
+
+In these tables NPM means Nginx Proxy Manager. The repository also has [skills and rules](https://tmhsdigital.github.io/Home-Lab-Developer-Tools/#skills) for assistants and editors, which are not in this package.
 
 | Category | Tool | Description |
 |----------|------|-------------|
@@ -69,14 +134,6 @@ MCP (Model Context Protocol) server for home lab operations. Connects to a Raspb
 | Diagnostics | `homelab_diagnostics` | Collect debug info bundle (OS, kernel, Docker, memory, disk, network) |
 | SSH | `homelab_sshTest` | Test SSH connectivity |
 
-## Setup
-
-```bash
-cd mcp-server
-npm install
-npm run build
-```
-
 ## Configuration
 
 Set environment variables:
@@ -132,47 +189,10 @@ Besides tools, the server exposes MCP resources and prompts, so any MCP client g
 | Prompt | `post-reboot-verify` | Read-only check that the node and its containers came back after a reboot. Optional `node` and `containers` (the list `homelab_piReboot` prints) |
 | Prompt | `investigate-container` | Status, logs and error search for one container with a proposed fix. Requires `service`, optional `node` |
 
-## Usage with Cursor
-
-Add to `.cursor/mcp.json` (the same `mcpServers` block works in other MCP clients). With the published package:
-
-```json
-{
-  "mcpServers": {
-    "homelab": {
-      "command": "npx",
-      "args": ["-y", "@tmhs/homelab-mcp"],
-      "env": {
-        "HOMELAB_PI_HOST": "raspberrypi.local",
-        "HOMELAB_PI_USER": "pi",
-        "HOMELAB_PI_KEY_PATH": "~/.ssh/id_ed25519"
-      }
-    }
-  }
-}
-```
-
-From a local build instead:
-
-```json
-{
-  "mcpServers": {
-    "homelab": {
-      "command": "node",
-      "args": ["path/to/Home-Lab-Developer-Tools/mcp-server/dist/index.js"],
-      "env": {
-        "HOMELAB_PI_HOST": "raspberrypi.local",
-        "HOMELAB_PI_USER": "pi",
-        "HOMELAB_PI_KEY_PATH": "~/.ssh/id_ed25519"
-      }
-    }
-  }
-}
-```
-
 ## Development
 
 ```bash
+npm install
 npm run dev    # Watch mode with tsx
 npm test       # Run Vitest tests
 npm run build  # Compile TypeScript

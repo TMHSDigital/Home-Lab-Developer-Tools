@@ -87,15 +87,13 @@ describe("tool registration", () => {
     expect(index).toContain("for (const register of Object.values(TOOLS)) register(server);");
   });
 
-  it("is listed in the README, CLAUDE.md and mcp-tools.json", () => {
-    const readme = readFileSync(join(repoRoot, "README.md"), "utf8");
+  it("is listed in the server README, CLAUDE.md and mcp-tools.json", () => {
     const claude = readFileSync(join(repoRoot, "CLAUDE.md"), "utf8");
     const manifest = JSON.parse(readFileSync(join(repoRoot, "mcp-tools.json"), "utf8")) as Array<{ name: string }>;
     const manifestNames = manifest.map((t) => t.name).sort();
     expect(manifestNames).toEqual(registered.map((r) => r.name).sort());
     const serverReadme = readFileSync(join(repoRoot, "mcp-server/README.md"), "utf8");
     for (const r of registered) {
-      expect(readme, `${r.name} missing from README.md`).toContain(`\`${r.name}\``);
       expect(claude, `${r.name} missing from CLAUDE.md`).toContain(`\`${r.name}\``);
       expect(serverReadme, `${r.name} missing from mcp-server/README.md`).toContain(`\`${r.name}\``);
     }
@@ -115,10 +113,9 @@ describe("tool registration", () => {
     const pkg = JSON.parse(read("mcp-server/package.json")) as { description: string };
     expect(plugin.description).toContain(`${skills} skills, ${rules} rules, and ${n} MCP tools`);
     expect(pkg.description).toContain(`${n} tools`);
-    expect(read("README.md")).toContain(`${skills} skills &nbsp;&bull;&nbsp; ${rules} rules &nbsp;&bull;&nbsp; ${n} MCP tools`);
-    expect(read("README.md")).toContain(`badge/tools-${n}-`);
+    expect(read("README.md")).toContain(`${skills} skills`);
+    expect(read("README.md")).toContain(`${rules} rules`);
     expect(read("README.md")).toContain(`**${n} MCP tools**`);
-    expect(read("README.md")).toContain(`<strong>${n} MCP Tools</strong>`);
     expect(read("CLAUDE.md")).toContain(`It includes ${skills} skills, ${rules} rules, and a companion MCP server with ${n} tools`);
     expect(read("CLAUDE.md")).toContain(`## Skills (${skills})`);
     expect(read("CLAUDE.md")).toContain(`## Rules (${rules})`);
@@ -131,17 +128,10 @@ describe("tool registration", () => {
     expect(read("site.json")).toContain(`${skills} skills and ${rules} rules`);
   });
 
-  it("states the right subtotal for each README tool category", () => {
-    const readme = readFileSync(join(repoRoot, "README.md"), "utf8").replace(/\r\n/g, "\n");
-    const categories = [...readme.matchAll(/\*\*([^*\n]+)\*\* \((\d+)\)\n\n\| Tool \| What It Does \|\n\|---\|---\|\n((?:\|.*\n)+)/g)];
-    expect(categories.length).toBeGreaterThan(0);
-    let total = 0;
-    for (const [, name, count, rows] of categories) {
-      const listed = rows.trim().split("\n").length;
-      total += listed;
-      expect(listed, `README category ${name}`).toBe(Number(count));
-    }
-    expect(total).toBe(registered.length);
+  it("names only real tools in the README", () => {
+    const names = registered.map((r) => r.name);
+    const readme = readFileSync(join(repoRoot, "README.md"), "utf8");
+    for (const [name] of readme.matchAll(/homelab_\w+/g)) expect(names, `README.md names ${name}`).toContain(name);
   });
 });
 

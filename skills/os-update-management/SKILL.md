@@ -49,7 +49,7 @@ Optional:
 ### Apply Updates
 
 1. Run `homelab_aptUpgradable` to review pending updates.
-2. After the user approves, run `homelab_aptUpdate` with `upgrade: true` and `confirm: true` to apply all pending updates (without `confirm: true` the upgrade is cancelled).
+2. After the user approves, run `homelab_aptUpdate` with `upgrade: true` and `confirm: true` to apply all pending updates (without `confirm: true` the upgrade is canceled).
 3. Run `homelab_kernelInfo` and read its Reboot Required section (the `/var/run/reboot-required` flag and the packages that set it) and its Installed Kernels section (the running release next to every kernel in `/lib/modules`).
 4. If reboot needed, check running services with `homelab_systemdServices` before scheduling.
 
