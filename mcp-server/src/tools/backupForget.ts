@@ -6,7 +6,7 @@ import { backupRepo } from "../utils/config.js";
 import { resticCommand, resticErrorResponse } from "../utils/restic.js";
 import { confirmParam, confirmCancelled } from "../utils/confirm-param.js";
 import { destructive } from "../utils/annotations.js";
-import { shellQuote } from "../utils/shell.js";
+import { joinCommands, sh, type ShellCommand, lineSchema } from "../utils/shell.js";
 
 const keep = (what: string) =>
   z.number().int().min(1).max(1000).optional().describe(`Keep the newest snapshot of each of the last N ${what}`);
@@ -18,8 +18,8 @@ const inputSchema = {
   keepWeekly: keep("weeks"),
   keepMonthly: keep("months"),
   keepYearly: keep("years"),
-  tag: z.string().min(1).optional().describe("Only apply the policy to snapshots with this tag"),
-  host: z.string().min(1).optional().describe("Only apply the policy to snapshots from this host"),
+  tag: lineSchema().optional().describe("Only apply the policy to snapshots with this tag"),
+  host: lineSchema().optional().describe("Only apply the policy to snapshots from this host"),
   prune: z
     .boolean()
     .optional()
@@ -45,26 +45,29 @@ type Args = {
   dryRun?: boolean;
 };
 
-const POLICY: Array<[keyof Args, string]> = [
-  ["keepLast", "--keep-last"],
-  ["keepDaily", "--keep-daily"],
-  ["keepWeekly", "--keep-weekly"],
-  ["keepMonthly", "--keep-monthly"],
-  ["keepYearly", "--keep-yearly"],
+const POLICY: Array<["keepLast" | "keepDaily" | "keepWeekly" | "keepMonthly" | "keepYearly", ShellCommand]> = [
+  ["keepLast", sh`--keep-last`],
+  ["keepDaily", sh`--keep-daily`],
+  ["keepWeekly", sh`--keep-weekly`],
+  ["keepMonthly", sh`--keep-monthly`],
+  ["keepYearly", sh`--keep-yearly`],
 ];
 
 /** `restic forget` with the policy; throws when no keep-* rule is given. */
-export function buildForgetArgs(args: Args): string {
-  const rules = POLICY.filter(([key]) => args[key] !== undefined).map(([key, flag]) => `${flag} ${args[key]}`);
+export function buildForgetArgs(args: Args): ShellCommand {
+  const rules = POLICY.flatMap(([key, flag]) => {
+    const n = args[key];
+    return n === undefined ? [] : [sh`${flag} ${n}`];
+  });
   if (rules.length === 0) {
     throw new Error("Give at least one retention rule (keepLast, keepDaily, keepWeekly, keepMonthly or keepYearly).");
   }
-  const filters = [
-    args.tag ? `--tag ${shellQuote(args.tag)}` : "",
-    args.host ? `--host ${shellQuote(args.host)}` : "",
-  ].filter(Boolean);
-  const mode = args.dryRun ? "--dry-run" : args.prune === false ? "" : "--prune";
-  return ["forget", ...rules, ...filters, mode, "2>&1"].filter(Boolean).join(" ");
+  const parts = [sh`forget`, ...rules];
+  if (args.tag) parts.push(sh`--tag ${args.tag}`);
+  if (args.host) parts.push(sh`--host ${args.host}`);
+  if (args.dryRun) parts.push(sh`--dry-run`);
+  else if (args.prune !== false) parts.push(sh`--prune`);
+  return joinCommands([...parts, sh`2>&1`], " ");
 }
 
 export function register(server: McpServer): void {

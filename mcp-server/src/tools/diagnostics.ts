@@ -4,20 +4,21 @@ import { errorResponse } from "../utils/response.js";
 import { nodeParam } from "../utils/node-param.js";
 import { READ_ONLY } from "../utils/annotations.js";
 import { sectionScript, type Section } from "../utils/section-script.js";
+import { sh, type ShellCommand } from "../utils/shell.js";
 
 const inputSchema = { ...nodeParam };
 
 /** Sections collected in a single SSH round trip. Commands are constants. */
 const SECTIONS: Section[] = [
-  ["OS", "head -5 /etc/os-release"],
-  ["Kernel", "uname -a"],
-  ["Docker", "docker --version"],
-  ["Containers", "docker ps --format 'table {{.Names}}\\t{{.Status}}'"],
-  ["Memory", "free -h"],
-  ["Disk", "df -h /"],
-  ["Uptime", "uptime"],
-  ["Node.js", "node --version 2>/dev/null || echo 'not installed'"],
-  ["Network", "ip -brief addr 2>/dev/null || ifconfig 2>/dev/null || echo 'N/A'"],
+  ["OS", sh`head -5 /etc/os-release`],
+  ["Kernel", sh`uname -a`],
+  ["Docker", sh`docker --version`],
+  ["Containers", sh`docker ps --format 'table {{.Names}}\\t{{.Status}}'`],
+  ["Memory", sh`free -h`],
+  ["Disk", sh`df -h /`],
+  ["Uptime", sh`uptime`],
+  ["Node.js", sh`node --version 2>/dev/null || echo 'not installed'`],
+  ["Network", sh`ip -brief addr 2>/dev/null || ifconfig 2>/dev/null || echo 'N/A'`],
 ];
 
 /**
@@ -25,7 +26,7 @@ const SECTIONS: Section[] = [
  * a failing section prints its output plus "(failed with exit status N)"
  * without aborting the rest.
  */
-export function buildDiagnosticsScript(): string {
+export function buildDiagnosticsScript(): ShellCommand {
   return sectionScript(SECTIONS);
 }
 

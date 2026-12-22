@@ -31,14 +31,14 @@ const GATED: Array<[tool: string, file: string, args: Record<string, unknown>, e
   ["homelab_volumeBackup", "volumeBackup", { volume: "grafana_data" }, "backup"],
   ["homelab_certRenew", "certRenew", {}, "certbot renew"],
   ["homelab_nodeExec", "nodeExec", { node: "nas", command: "uptime" }, "uptime"],
-  ["homelab_serviceRestart", "serviceRestart", { service: "grafana" }, "docker restart grafana"],
+  ["homelab_serviceRestart", "serviceRestart", { service: "grafana" }, "docker restart -- 'grafana'"],
   ["homelab_composeUp", "composeUp", {}, "up -d --remove-orphans"],
   ["homelab_composeDown", "composeDown", {}, "down"],
   ["homelab_aptUpdate", "aptUpdate", { upgrade: true }, "apt-get upgrade -y"],
   ["homelab_adguardFilterToggle", "adguardFilterToggle", { url: "https://l.example/a.txt", enabled: false }, "/control/filtering/status"],
   ["homelab_adguardRewriteSet", "adguardRewriteSet", { action: "add", domain: "service.home.lab", answer: "192.0.2.1" }, "/control/rewrite/add"],
   ["homelab_alertSilence", "alertSilence", { action: "expire", id: "8e6c1b9a-6d1f-4c1e-9a43-0f5d2b7a9c10" }, "-X DELETE"],
-  ["homelab_systemdControl", "systemdControl", { unit: "smbd", action: "restart" }, "sudo systemctl restart 'smbd'"],
+  ["homelab_systemdControl", "systemdControl", { unit: "smbd", action: "restart" }, "sudo systemctl 'restart' -- 'smbd'"],
   ["homelab_dockerPrune", "dockerPrune", { targets: ["dangling", "buildCache"] }, "docker builder prune -f"],
   ["homelab_backupForget", "backupForget", { keepDaily: 7 }, "forget --keep-daily 7 --prune"],
 ];
@@ -104,14 +104,14 @@ describe("confirm gate", () => {
     }
     expect(mockExecSSH).not.toHaveBeenCalled();
     await handler({ unit: "ssh", action: "reload", confirm: true });
-    expect(String(mockExecSSH.mock.calls[0][0])).toContain("sudo systemctl reload 'ssh'");
+    expect(String(mockExecSSH.mock.calls[0][0])).toContain("sudo systemctl 'reload' -- 'ssh'");
   });
 
   it("systemdControl reports the unit state after the action", async () => {
     const handler = await load("systemdControl");
     mockExecSSH.mockResolvedValueOnce("active: active\nenabled: enabled");
     const text = (await handler({ unit: "smbd", action: "restart", confirm: true })).content[0].text;
-    expect(String(mockExecSSH.mock.calls[0][0])).toContain("systemctl is-active 'smbd'");
+    expect(String(mockExecSSH.mock.calls[0][0])).toContain("systemctl is-active -- 'smbd'");
     expect(text).toContain("systemctl restart smbd done.");
     expect(text).toContain("active: active");
   });

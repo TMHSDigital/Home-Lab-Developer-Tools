@@ -4,7 +4,7 @@ import { execSSH, listNodes } from "../utils/ssh-api.js";
 import { errorResponse } from "../utils/response.js";
 import { nodeParam } from "../utils/node-param.js";
 import { READ_ONLY } from "../utils/annotations.js";
-import { shellQuote } from "../utils/shell.js";
+import { sh } from "../utils/shell.js";
 import { requiredPathSetting } from "../utils/path-setting.js";
 
 const inputSchema = {
@@ -149,13 +149,10 @@ export function register(server: McpServer): void {
       try {
         if (args.source === "ansible") {
           const inventoryPath = requiredPathSetting(args.node, "HOMELAB_ANSIBLE_INVENTORY", "/etc/ansible/hosts");
-          const q = shellQuote(inventoryPath);
+          const notFound = `Inventory file not found at ${inventoryPath}. Set HOMELAB_ANSIBLE_INVENTORY to the correct path.`;
+          const notReadable = `Inventory file ${inventoryPath} exists but is not readable by the SSH user.`;
           const cmd =
-            `if [ ! -e ${q} ]; then echo ${shellQuote(`Inventory file not found at ${inventoryPath}. Set HOMELAB_ANSIBLE_INVENTORY to the correct path.`)}; ` +
-            `elif [ ! -r ${q} ]; then echo ${shellQuote(`Inventory file ${inventoryPath} exists but is not readable by the SSH user.`)} >&2; exit 1; ` +
-            `elif command -v ansible-inventory >/dev/null 2>&1 && inv=$(ansible-inventory -i ${q} --list 2>/dev/null); ` +
-            `then echo ${JSON_MARK}; printf '%s\\n' "$inv"; ` +
-            `else echo ${TEXT_MARK}; cat ${q}; fi`;
+            sh`if [ ! -e ${inventoryPath} ]; then echo ${notFound}; elif [ ! -r ${inventoryPath} ]; then echo ${notReadable} >&2; exit 1; elif command -v ansible-inventory >/dev/null 2>&1 && inv=$(ansible-inventory -i ${inventoryPath} --list 2>/dev/null); then echo ${JSON_MARK}; printf '%s\\n' "$inv"; else echo ${TEXT_MARK}; cat ${inventoryPath}; fi`;
           const { kind, body } = splitMarked(await execSSH(cmd, args.node));
           const header = `=== Ansible Inventory (${inventoryPath}) ===`;
           if (kind === "message") return { content: [{ type: "text" as const, text: `${header}\n${body}` }] };
@@ -174,8 +171,7 @@ export function register(server: McpServer): void {
         // Only a missing binary is reported as "not installed"; a stopped or
         // logged-out daemon keeps its own message (and exit status).
         const cmd =
-          "if ! command -v tailscale >/dev/null 2>&1; then echo 'Tailscale is not installed or not in PATH.'; " +
-          `else echo ${JSON_MARK}; tailscale status --json 2>&1; fi`;
+          sh`if ! command -v tailscale >/dev/null 2>&1; then echo 'Tailscale is not installed or not in PATH.'; else echo ${JSON_MARK}; tailscale status --json 2>&1; fi`;
         const { kind, body } = splitMarked(await execSSH(cmd, args.node));
         const header = "=== Tailscale Peers ===";
         if (kind !== "json") return { content: [{ type: "text" as const, text: `${header}\n${body}` }] };

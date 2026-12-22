@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { sh, type ShellCommand } from "./shell.js";
 
 const snapshotSchema = z.object({
   short_id: z.string().optional(),
@@ -18,25 +19,21 @@ const reducedSchema = z.object({ total: z.number().int(), snapshots: z.array(sna
  * summary uses, so the transfer is bounded by count, not by the size of the
  * repository. Without python3 the full JSON is passed through unchanged.
  */
-export function snapshotReducer(count: number): string {
+export function snapshotReducer(count: number): ShellCommand {
   const n = Math.max(1, Math.floor(count));
   const py =
-    "import json,sys; s=json.load(sys.stdin) or []; s.sort(key=lambda x: x.get(\"time\",\"\"), reverse=True); " +
-    "keys=(\"short_id\",\"id\",\"time\",\"hostname\",\"paths\",\"tags\"); " +
-    `print(json.dumps({\"total\": len(s), \"snapshots\": [{k: x.get(k) for k in keys if k in x} for x in s[:${n}]]}))`;
-  return `if command -v python3 >/dev/null 2>&1; then python3 -c '${py}'; else cat; fi`;
+    'import json,sys; s=json.load(sys.stdin) or []; s.sort(key=lambda x: x.get("time",""), reverse=True); ' +
+    'keys=("short_id","id","time","hostname","paths","tags"); ' +
+    `print(json.dumps({"total": len(s), "snapshots": [{k: x.get(k) for k in keys if k in x} for x in s[:${n}]]}))`;
+  return sh`if command -v python3 >/dev/null 2>&1; then python3 -c ${py}; else cat; fi`;
 }
 
 /**
  * Run a restic snapshots command and pipe its JSON through snapshotReducer,
  * keeping restic's exit status (a plain pipe would report the filter's).
  */
-export function boundedSnapshotsCommand(resticSnapshots: string, count: number): string {
-  return (
-    `snaps=$(${resticSnapshots}); rc=$?; ` +
-    `if [ "$rc" -ne 0 ]; then printf '%s\\n' "$snaps"; exit "$rc"; fi; ` +
-    `printf '%s' "$snaps" | { ${snapshotReducer(count)}; }`
-  );
+export function boundedSnapshotsCommand(resticSnapshots: ShellCommand, count: number): ShellCommand {
+  return sh`snaps=$(${resticSnapshots}); rc=$?; if [ "$rc" -ne 0 ]; then printf '%s\\n' "$snaps"; exit "$rc"; fi; printf '%s' "$snaps" | { ${snapshotReducer(count)}; }`;
 }
 
 /** Newest `count` snapshots as one compact JSON object per line. */

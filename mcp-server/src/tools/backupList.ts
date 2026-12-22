@@ -7,13 +7,13 @@ import { backupRepo } from "../utils/config.js";
 import { completeJson } from "../utils/json-output.js";
 import { READ_ONLY } from "../utils/annotations.js";
 import { summarizeSnapshots, boundedSnapshotsCommand } from "../utils/snapshots.js";
-import { shellQuote } from "../utils/shell.js";
+import { lineSchema, optionalText, sh, type ShellCommand } from "../utils/shell.js";
 
 const inputSchema = {
   ...nodeParam,
-  path: z.string().optional().describe("Filter snapshots containing this path"),
-  tag: z.string().optional().describe("Filter snapshots by tag"),
-  host: z.string().optional().describe("Filter snapshots by hostname"),
+  path: optionalText(lineSchema()).describe("Filter snapshots containing this path"),
+  tag: optionalText(lineSchema()).describe("Filter snapshots by tag"),
+  host: optionalText(lineSchema()).describe("Filter snapshots by hostname"),
   count: z
     .number()
     .int()
@@ -38,14 +38,13 @@ export function register(server: McpServer): void {
       let repo = "";
       try {
         repo = backupRepo(args.node);
-        const flags: string[] = [];
-        if (args.path) flags.push(`--path ${shellQuote(args.path)}`);
-        if (args.tag) flags.push(`--tag ${shellQuote(args.tag)}`);
-        if (args.host) flags.push(`--host ${shellQuote(args.host)}`);
-        const extra = flags.length > 0 ? " " + flags.join(" ") : "";
+        const flags: ShellCommand[] = [];
+        if (args.path) flags.push(sh`--path ${args.path}`);
+        if (args.tag) flags.push(sh`--tag ${args.tag}`);
+        if (args.host) flags.push(sh`--host ${args.host}`);
         const count = args.count ?? 20;
         const output = await execSSH(
-          boundedSnapshotsCommand(resticCommand(`snapshots${extra} --json`, args.node), count),
+          boundedSnapshotsCommand(resticCommand(sh`snapshots ${flags} --json`, args.node), count),
           args.node,
         );
 

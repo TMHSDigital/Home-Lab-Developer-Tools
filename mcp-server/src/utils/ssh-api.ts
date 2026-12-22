@@ -12,6 +12,7 @@ import {
 } from "./errors.js";
 import { assertCommandSafe } from "./command-guard.js";
 import { TailBuffer, maxOutputBytes } from "./output.js";
+import { ShellCommand } from "./shell.js";
 
 // Moved to their own modules; re-exported so existing imports keep working.
 export { assertCommandSafe } from "./command-guard.js";
@@ -231,11 +232,14 @@ export function isDryRun(): boolean {
   return raw === "true" || raw === "1" || raw === "yes" || raw === "on";
 }
 
+/** Run a command built with the `sh` template on a node; plain strings are refused. */
 export async function execSSH(
-  command: string,
+  shellCommand: ShellCommand,
   node?: string,
   options: ExecOptions = {},
 ): Promise<string> {
+  if (!ShellCommand.is(shellCommand)) throw new SSHError("Commands must be built with the sh template.");
+  const command = shellCommand.toString();
   const timeoutMs = options.timeoutMs ?? defaultExecTimeoutMs();
   assertCommandSafe(command);
 

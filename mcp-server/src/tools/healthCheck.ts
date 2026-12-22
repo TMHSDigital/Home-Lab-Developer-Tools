@@ -4,6 +4,7 @@ import { errorResponse } from "../utils/response.js";
 import { fanOut, nodeOrAllParam } from "../utils/fan-out.js";
 import { READ_ONLY } from "../utils/annotations.js";
 import { DryRunError } from "../utils/errors.js";
+import { joinCommands, sh, type ShellCommand } from "../utils/shell.js";
 
 const inputSchema = { ...nodeOrAllParam };
 
@@ -14,23 +15,23 @@ interface CheckResult {
 }
 
 /** Checks run on the node in a single SSH round trip. Commands are constants. */
-const CHECKS: Array<[name: string, command: string]> = [
-  ["Docker", "docker --version"],
-  ["Docker Compose", "docker compose version"],
-  ["curl", "command -v curl"],
-  ["restic", "command -v restic"],
-  ["certbot", "command -v certbot"],
-  ["systemd", "systemctl --version"],
+const CHECKS: Array<[name: string, command: ShellCommand]> = [
+  ["Docker", sh`docker --version`],
+  ["Docker Compose", sh`docker compose version`],
+  ["curl", sh`command -v curl`],
+  ["restic", sh`command -v restic`],
+  ["certbot", sh`command -v certbot`],
+  ["systemd", sh`systemctl --version`],
 ];
 
 const MARK = "@@CHECK";
 
-export function buildHealthCheckScript(): string {
-  return CHECKS.map(
+export function buildHealthCheckScript(): ShellCommand {
+  const checks = CHECKS.map(
     ([name, cmd]) =>
-      `if out=$( { ${cmd}; } 2>&1 ); then s=pass; else s=fail; fi; ` +
-      `printf '%s|%s|%s|%s\\n' '${MARK}' "$s" '${name}' "$(printf '%s' "$out" | head -1)"`,
-  ).join("; ") + "; true";
+      sh`if out=$( { ${cmd}; } 2>&1 ); then s=pass; else s=fail; fi; printf '%s|%s|%s|%s\\n' ${MARK} "$s" ${name} "$(printf '%s' "$out" | head -1)"`,
+  );
+  return joinCommands([...checks, sh`true`], "; ");
 }
 
 export function parseHealthCheckOutput(output: string): CheckResult[] {

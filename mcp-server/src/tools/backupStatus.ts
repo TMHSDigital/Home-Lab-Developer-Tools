@@ -7,6 +7,7 @@ import { backupRepo } from "../utils/config.js";
 import { completeJson } from "../utils/json-output.js";
 import { READ_ONLY } from "../utils/annotations.js";
 import { summarizeSnapshots } from "../utils/snapshots.js";
+import { sh } from "../utils/shell.js";
 
 const inputSchema = {
   ...nodeOrAllParam,
@@ -68,7 +69,7 @@ export function register(server: McpServer): void {
         try {
           repo = backupRepo(args.node);
           const output = await execSSH(
-            resticCommand(`snapshots --latest ${args.count} --json`, args.node),
+            resticCommand(sh`snapshots --latest ${args.count} --json`, args.node),
             args.node,
           );
 

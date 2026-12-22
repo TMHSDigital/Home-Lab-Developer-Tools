@@ -35,6 +35,7 @@ Home-Lab-Developer-Tools/
       tools/                 # One file per MCP tool
       utils/
         ssh-api.ts           # SSH connection helpers
+        shell.ts             # sh template that builds every remote command, and name schemas
         response.ts          # errorResponse and the TextResult type
         output.ts            # TailBuffer and the truncation marker
         command-guard.ts     # assertCommandSafe patterns
@@ -195,6 +196,8 @@ npm install -g @tmhs/homelab-mcp
 - Shared parameter names: `since` always uses `sinceSchema` from `utils/since-param.ts` (converted per backend); new tools size their output with `limit` (existing `lines` and `count` stay as they are); `service` is an exact container name.
 - Each tool file exports a `register(server)` function that calls `server.registerTool(name, { description, inputSchema, annotations }, handler)` (never the deprecated `server.tool()`). Annotations come from `utils/annotations.ts`: `READ_ONLY`, `changesState(idempotent)`, or `destructive(idempotent)` for confirm-gated tools; `registration.test.ts` enforces them.
 - All SSH interaction goes through `execSSH()` from `utils/ssh-api.ts`.
+- Commands are built only with the `sh` template from `utils/shell.ts`, which turns every value into one quoted word: ``sh`docker logs -- ${service}` ``. Never put a value inside quotes in the template. `execSSH()` refuses plain strings, and `shell.test.ts` and `argument-quoting.test.ts` fail when a tool builds a command another way. Put `--` before names, or use `--option=${value}`, so a value cannot be read as an option.
+- Names and paths have strict schemas in `utils/shell.ts` (`containerSchema`, `snapshotSchema`, `nodePathSchema`, `lineSchema`); use them instead of a bare `z.string()`.
 - Skills use kebab-case directory names with YAML frontmatter (`name`, `description`, `tools`).
 - Rules use kebab-case filenames with `description` and `alwaysApply` frontmatter.
 

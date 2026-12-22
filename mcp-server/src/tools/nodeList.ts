@@ -3,6 +3,7 @@ import { execSSH, listNodes } from "../utils/ssh-api.js";
 import { errorResponse } from "../utils/response.js";
 import { READ_ONLY } from "../utils/annotations.js";
 import { DryRunError } from "../utils/errors.js";
+import { sh } from "../utils/shell.js";
 
 const inputSchema = {};
 
@@ -28,7 +29,7 @@ export function register(server: McpServer): void {
       // node rather than the sum of every connect timeout.
       const probes = await Promise.allSettled(
         nodes.map((node) =>
-          execSSH("echo ok", node.name === "default" ? undefined : node.name, {
+          execSSH(sh`echo ok`, node.name === "default" ? undefined : node.name, {
             timeoutMs: PROBE_TIMEOUT_MS,
           }),
         ),

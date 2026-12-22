@@ -6,6 +6,7 @@ import { nodeParam } from "../utils/node-param.js";
 import { buildComposeCommand, SERVICE_NAME_RE } from "../utils/compose.js";
 import { completeJson } from "../utils/json-output.js";
 import { READ_ONLY } from "../utils/annotations.js";
+import { sh } from "../utils/shell.js";
 
 const inputSchema = {
   ...nodeParam,
@@ -157,7 +158,7 @@ export function register(server: McpServer): void {
     },
     async (args) => {
       try {
-        const output = await execSSH(buildComposeCommand("config --format json", args.node), args.node);
+        const output = await execSSH(buildComposeCommand(sh`config --format json`, args.node), args.node);
         return {
           content: [{ type: "text" as const, text: formatConfig(completeJson(output), args.services, args.findings ?? true) }],
         };

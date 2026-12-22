@@ -1,4 +1,5 @@
 import { describe, it, expect, afterEach } from "vitest";
+import { userCommandLine } from "../shell.js";
 import { assertCommandSafe, execSSH } from "../ssh-api.js";
 import { UnsafeCommandError, DryRunError } from "../errors.js";
 
@@ -116,7 +117,7 @@ describe("execSSH dry-run mode", () => {
     process.env.HOMELAB_DRY_RUN = "true";
     process.env.HOMELAB_PI_HOST = "raspberrypi.local";
 
-    const error = await execSSH("uptime").catch((e: unknown) => e);
+    const error = await execSSH(userCommandLine("uptime")).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(DryRunError);
     expect((error as DryRunError).message).toBe("[dry-run] would execute on raspberrypi.local: uptime");
   });
@@ -124,6 +125,6 @@ describe("execSSH dry-run mode", () => {
   it("still rejects unsafe commands in dry-run mode", async () => {
     process.env.HOMELAB_DRY_RUN = "true";
 
-    await expect(execSSH("rm -rf /")).rejects.toThrow(UnsafeCommandError);
+    await expect(execSSH(userCommandLine("rm -rf /"))).rejects.toThrow(UnsafeCommandError);
   });
 });

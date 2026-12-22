@@ -154,7 +154,9 @@ Describe which `homelab_*` MCP tools this skill uses.
 ```typescript
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { execSSH, errorResponse } from "../utils/ssh-api.js";
+import { execSSH } from "../utils/ssh-api.js";
+import { errorResponse } from "../utils/response.js";
+import { sh } from "../utils/shell.js";
 import { nodeParam } from "../utils/node-param.js";
 import { READ_ONLY } from "../utils/annotations.js";
 
@@ -173,7 +175,7 @@ export function register(server: McpServer): void {
     },
     async (args) => {
       try {
-        const output = await execSSH("command", args.node);
+        const output = await execSSH(sh`command -- ${args.paramName}`, args.node);
         return { content: [{ type: "text" as const, text: output }] };
       } catch (error) {
         return errorResponse(error);
@@ -183,15 +185,18 @@ export function register(server: McpServer): void {
 }
 ```
 
+   Build every command with `sh`. It turns each `${value}` into one quoted argument; `execSSH` refuses plain strings. Never write quotes around a `${value}`, and put `--` before names so none is read as an option.
+
    A tool that changes running state must be confirm-gated: spread `confirmParam` into the schema, return `confirmCancelled(...)` with a preview when `confirm` is not `true`, and use the `destructive(idempotent)` annotation:
 
 ```typescript
 import { confirmParam, confirmCancelled } from "../utils/confirm-param.js";
 import { destructive } from "../utils/annotations.js";
+import { containerSchema, sh } from "../utils/shell.js";
 
 const inputSchema = {
   ...nodeParam,
-  service: z.string().min(1).describe("Container name"),
+  service: containerSchema().describe("Container name"),
   ...confirmParam,
 };
 
@@ -204,7 +209,7 @@ export function register(server: McpServer): void {
       annotations: destructive(false),
     },
     async (args) => {
-      const command = `docker restart '${args.service}'`;
+      const command = sh`docker restart -- ${args.service}`;
       if (!args.confirm) {
         return confirmCancelled("Restart", { node: args.node, commands: () => [command] });
       }

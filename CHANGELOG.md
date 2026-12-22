@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Every remote command is built by one template that passes each value as a single argument, so names and paths with spaces, quotes or other scripts work everywhere.
+- Container names, snapshot IDs, unit names, certificate names, jail names and paths are checked before anything is sent. `homelab_diskUsage` takes one absolute or `~/` path; several paths or wildcards in one string are no longer expanded.
+- `homelab_composeUp`, `homelab_composeDown` and `homelab_composePull` accept `stacks` inside `HOMELAB_COMPOSE_DIR` or listed in `HOMELAB_COMPOSE_FILES`.
+
 ## [0.32.1] - 2026-12-21
 
 ### Changed

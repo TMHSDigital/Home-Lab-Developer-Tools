@@ -11,6 +11,7 @@ import { register as adguardRewrites } from "../adguardRewrites.js";
 import { register as adguardRewriteSet } from "../adguardRewriteSet.js";
 import { register as nodeList } from "../nodeList.js";
 import { handlerOf } from "./helpers/capture.js";
+import { MINIMAL_ARGS } from "./helpers/minimal-args.js";
 import { TOOLS } from "../../tool-registry.js";
 
 /**
@@ -92,36 +93,6 @@ describe("dry-run mode", () => {
     expect(result.content[0].text).toContain("=== nas (nas.local) ===\n[dry-run] would execute on nas.local: docker ps -a");
   });
 });
-
-/** Required arguments for each tool that has any; every other tool is called with {}. */
-const MINIMAL_ARGS: Record<string, Record<string, unknown>> = {
-  adguardFilterToggle: { url: "https://l.example/a.txt", enabled: false, confirm: true },
-  adguardRewriteSet: { action: "add", domain: "service.home.lab", answer: "192.0.2.1", confirm: true },
-  alertSilence: { action: "expire", id: "8e6c1b9a-6d1f-4c1e-9a43-0f5d2b7a9c10", confirm: true },
-  backupDiff: { snapshotA: "abc123", snapshotB: "def456" },
-  backupForget: { keepDaily: 7, confirm: true },
-  backupRestore: { snapshot: "abc123", target: "/tmp/restore", confirm: true },
-  backupRun: { confirm: true },
-  certCheck: { domain: "example.com" },
-  certRenew: { confirm: true },
-  composeDown: { confirm: true },
-  composeUp: { confirm: true },
-  containerInspect: { service: "grafana" },
-  dockerPrune: { confirm: true },
-  grafanaImport: { dashboardJson: '{"title":"Pi"}', confirm: true },
-  grafanaSnapshot: { dashboard: "pi-overview" },
-  inventorySync: { source: "tailscale" },
-  logSearch: { pattern: "error" },
-  nodeExec: { node: "nas", command: "uptime", confirm: true },
-  nodeStatus: { node: "nas" },
-  ntfySend: { topic: "homelab", message: "hello" },
-  piReboot: { confirm: true },
-  prometheusQuery: { query: "up" },
-  serviceLogs: { service: "grafana" },
-  serviceRestart: { service: "grafana", confirm: true },
-  systemdControl: { unit: "smbd", action: "restart", confirm: true },
-  volumeBackup: { volume: "grafana_data", confirm: true },
-};
 
 describe("dry-run sweep", () => {
   it.each(Object.keys(TOOLS).sort())("%s plans a command with every default filled in", async (name) => {

@@ -4,7 +4,7 @@ import { execSSH } from "../utils/ssh-api.js";
 import { nodeParam } from "../utils/node-param.js";
 import { confirmParam, confirmCancelled } from "../utils/confirm-param.js";
 import { SERVICES, servicePort, curlErrorResponse } from "../utils/service-http.js";
-import { shellQuote } from "../utils/shell.js";
+import { sh, type ShellCommand } from "../utils/shell.js";
 import { destructive } from "../utils/annotations.js";
 
 const SERVICE = SERVICES.alertmanager;
@@ -84,16 +84,13 @@ export function buildSilenceBody(args: Args, now: Date): string {
   });
 }
 
-export function silenceCommand(args: Args, now: Date): string {
+export function silenceCommand(args: Args, now: Date): ShellCommand {
   const base = `http://localhost:${servicePort(SERVICE, args.node)}/api/v2`;
   if (args.action === "expire") {
     if (!args.id) throw new Error("action=expire needs the silence id (see homelab_alertSilences).");
-    return `curl -sf -X DELETE '${base}/silence/${args.id}'`;
+    return sh`curl -sf -X DELETE ${`${base}/silence/${args.id}`}`;
   }
-  return (
-    `curl -sf -X POST -H 'Content-Type: application/json' ` +
-    `-d ${shellQuote(buildSilenceBody(args, now))} '${base}/silences'`
-  );
+  return sh`curl -sf -X POST -H 'Content-Type: application/json' -d ${buildSilenceBody(args, now)} ${`${base}/silences`}`;
 }
 
 export function register(server: McpServer): void {

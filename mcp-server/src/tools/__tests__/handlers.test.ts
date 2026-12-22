@@ -44,7 +44,7 @@ import { register as backupDiff, limitDiff } from "../backupDiff.js";
 import { register as backupRestore } from "../backupRestore.js";
 import { register as volumeBackup } from "../volumeBackup.js";
 import { register as adguardFilterToggle, buildSetUrlPayload } from "../adguardFilterToggle.js";
-import { shellQuote } from "../../utils/shell.js";
+import { sh } from "../../utils/shell.js";
 import { handlerOf, rawHandlerOf, type Handler } from "./helpers/capture.js";
 
 const mockExecSSH = vi.mocked(execSSH);
@@ -431,7 +431,7 @@ describe("serviceRestart", () => {
     const result = await invoke("serviceRestart", { service: "grafana", node: "nas", confirm: true });
     expect(result.isError).toBeUndefined();
     expect(result.content[0].text).toBe("Restarted grafana.\ngrafana\tUp 2 seconds");
-    expect(cmd(0)).toBe("docker restart grafana");
+    expect(cmd(0)).toBe("docker restart -- 'grafana'");
     expect(cmd(1)).toBe("docker ps -a --filter 'name=^/?grafana$' --format '{{json .}}'");
     expect(mockExecSSH.mock.calls.map((c) => c[1])).toEqual(["nas", "nas"]);
   });
@@ -507,7 +507,7 @@ describe("serviceHealth", () => {
 
   it("quotes the service filter as one shell argument", async () => {
     mockExecSSH.mockResolvedValueOnce("");
-    await handlerOf(serviceHealth)({ service: "web'$(id)" });
+    await rawHandlerOf(serviceHealth)({ service: "web'$(id)" });
     expect(cmd()).toContain("--filter 'name=^/?web'\\''\\$\\(id\\)$'");
   });
 
@@ -705,7 +705,7 @@ describe("grafanaImport", () => {
 
   it("masks the auth flag even when an error includes the command", async () => {
     vi.stubEnv("HOMELAB_GRAFANA_TOKEN", "secret' token-tail");
-    mockExecSSH.mockImplementationOnce(async (command) => { throw new Error(command); });
+    mockExecSSH.mockImplementationOnce(async (command) => { throw new Error(String(command)); });
     const result = await handlerOf(grafanaImport)(args);
     expect(result.isError).toBe(true);
     expect(result.content[0].text).not.toMatch(/secret|token-tail/);
@@ -898,12 +898,12 @@ describe("systemdServices", () => {
   });
 
   it.each([
-    [{}, "systemctl list-units --type=service --no-pager 2>&1"],
-    [{ state: "failed" }, "systemctl list-units --type=service --state=failed --no-pager 2>&1"],
-    [{ type: "socket", state: "all" }, "systemctl list-units --type=socket --all --no-pager 2>&1"],
+    [{}, "systemctl list-units --type='service' --no-pager 2>&1"],
+    [{ state: "failed" }, "systemctl list-units --type='service' --state='failed' --no-pager 2>&1"],
+    [{ type: "socket", state: "all" }, "systemctl list-units --type='socket' --all --no-pager 2>&1"],
     [{ type: "timer" }, "systemctl list-timers --all --no-pager 2>&1"],
-    [{ type: "timer", state: "failed" }, "systemctl list-timers --state=failed --no-pager 2>&1"],
-    [{ unit: "restic-backup.timer", state: "failed" }, "systemctl status 'restic-backup.timer' --no-pager 2>&1"],
+    [{ type: "timer", state: "failed" }, "systemctl list-timers --state='failed' --no-pager 2>&1"],
+    [{ unit: "restic-backup.timer", state: "failed" }, "systemctl status --no-pager -- 'restic-backup.timer' 2>&1"],
   ])("builds the command for %j", async (args, expected) => {
     mockExecSSH.mockResolvedValueOnce("ok");
     await invoke("systemdServices", args);
@@ -993,7 +993,7 @@ describe("command guard and free-text arguments", () => {
       mockExecSSH.mockResolvedValue('{"silenceID":"x"}');
       await invoke(tool, args);
       expect(mockExecSSH).toHaveBeenCalled();
-      for (const call of mockExecSSH.mock.calls) expect(() => assertCommandSafe(call[0])).not.toThrow();
+      for (const call of mockExecSSH.mock.calls) expect(() => assertCommandSafe(String(call[0]))).not.toThrow();
     },
   );
 });
@@ -1020,7 +1020,7 @@ describe("logSearch", () => {
     mockExecSSH.mockRejectedValueOnce(new CommandFailedError("docker", 1, "No such container: grafanna"));
     const result = await handlerOf(logSearch)({ pattern: "timeout", service: "grafanna" });
     expect(cmd().startsWith(
-      "docker inspect --type container -f . 'grafanna' >/dev/null 2>&1 || { printf 'No such container: %s\\n' 'grafanna' >&2; exit 1; }; ",
+      "docker inspect --type container -f . -- 'grafanna' >/dev/null 2>&1 || { printf 'No such container: %s\\n' 'grafanna' >&2; exit 1; }; ",
     )).toBe(true);
     expect(result.isError).toBe(true);
     expect(result.content[0].text).toContain("No such container: grafanna");
@@ -1057,10 +1057,10 @@ describe("certRenew", () => {
   it("renews a named certificate only when due unless force is set", async () => {
     mockExecSSH.mockResolvedValue("installed");
     await handlerOf(certRenew)({ domain: "example.org", confirm: true });
-    expect(cmd(1)).toBe("sudo certbot renew --cert-name 'example.org' 2>&1");
+    expect(cmd(1)).toBe("sudo certbot renew --cert-name='example.org' 2>&1");
     mockExecSSH.mockClear();
     await handlerOf(certRenew)({ domain: "example.org", force: true, confirm: true });
-    expect(cmd(1)).toBe("sudo certbot renew --cert-name 'example.org' --force-renewal 2>&1");
+    expect(cmd(1)).toBe("sudo certbot renew --cert-name='example.org' --force-renewal 2>&1");
   });
 });
 
@@ -1119,8 +1119,8 @@ describe("adguardFilterToggle", () => {
 
   it("quotes the payload so filter names with quotes stay intact", () => {
     const payload = buildSetUrlPayload({ url: "u", name: "Bob's list", enabled: true }, false, false);
-    expect(shellQuote(payload)).toBe(`'${payload.replace(/'/g, "'\\''")}'`);
-    expect(shellQuote("a'b")).toBe("'a'\\''b'");
+    expect(String(sh`${payload}`)).toBe(`'${payload.replace(/'/g, "'\\''")}'`);
+    expect(String(sh`${"a'b"}`)).toBe("'a'\\''b'");
   });
 });
 
@@ -1130,7 +1130,7 @@ describe("composePull", () => {
     const result = await invoke("composePull", { node: "nas" });
     expect(cmd()).toContain("for f in compose.");
     expect(cmd()).toContain("for f in compose.*.yml;");
-    expect(cmd()).toContain("docker compose $files pull 2>&1");
+    expect(cmd()).toContain('docker compose "$@" pull 2>&1');
     expect(mockExecSSH.mock.calls[0].slice(1)).toEqual(["nas", { timeoutMs: TIMEOUTS.long }]);
     expect(result.content[0].text).toContain("pulled");
   });
@@ -1140,8 +1140,8 @@ describe("composePull", () => {
     const command = cmd();
     expect(command).not.toMatch(/docker compose -f compose\.base\.yml -f compose\.apps\.yml pull/);
     expect(command).toContain("if [ -f compose.base.yml ]; then");
-    expect(command).toContain("else services=$(docker compose -f compose.apps.yml config --services)");
-    expect(command).toContain("docker compose $files pull $services 2>&1; }; rc=$?");
+    expect(command).toContain("else services=$(docker compose -f 'compose.apps.yml' config --services)");
+    expect(command).toContain('docker compose "$@" pull $services 2>&1; }; rc=$?');
     expect(mockExecSSH.mock.calls[0][2]).toEqual({ timeoutMs: 1_800_000 });
   });
 
@@ -1149,7 +1149,7 @@ describe("composePull", () => {
     process.env.HOMELAB_COMPOSE_FILES = "compose.apps.yml";
     mockExecSSH.mockResolvedValueOnce("pulled");
     await handlerOf(composePull)({ stacks: ["compose.apps.yml"] });
-    expect(cmd()).toContain('files=" -f compose.apps.yml"');
+    expect(cmd()).toContain("set -- -f 'compose.apps.yml'");
   });
 
   it("applies the same stack-name validation as composeUp", async () => {
@@ -1162,7 +1162,7 @@ describe("composePull", () => {
   it("pulls the whole project when no stacks are given", async () => {
     mockExecSSH.mockResolvedValueOnce("pulled");
     await handlerOf(composePull)({});
-    expect(cmd()).toContain("docker compose $files pull 2>&1; }; rc=$?");
+    expect(cmd()).toContain('docker compose "$@" pull 2>&1; }; rc=$?');
   });
 });
 
@@ -1172,7 +1172,7 @@ describe("composePs", () => {
     mockExecSSH.mockResolvedValueOnce("NAME STATUS PORTS");
     const result = await handlerOf(composePs)({});
     expect(result.content[0].text).toContain("NAME");
-    expect(cmd()).toContain("docker compose -f compose.base.yml -f compose.apps.yml ps");
+    expect(cmd()).toContain("set -- -f 'compose.base.yml' -f 'compose.apps.yml'; docker compose \"$@\" ps");
   });
 });
 
@@ -1360,14 +1360,14 @@ describe("OS and log handlers", () => {
   it("serviceLogs converts days and applies the default line limit", async () => {
     mockExecSSH.mockResolvedValueOnce("");
     const result = await invoke("serviceLogs", { service: "grafana", since: "7d", node: "nas" });
-    expect(mockExecSSH).toHaveBeenCalledWith("docker logs --tail 50 --since 168h grafana 2>&1", "nas");
+    expect(mockExecSSH).toHaveBeenCalledWith("docker logs --tail 50 --since '168h' -- 'grafana' 2>&1", "nas");
     expect(result.content[0].text).toBe("No logs found for grafana.");
   });
 
   it.each([["30m", "-30m"], ["2026-11-23T00:00:00Z", "2026-11-23 00:00:00 UTC"]])("journalLogs converts %s and preserves priority zero", async (since, expected) => {
     mockExecSSH.mockResolvedValueOnce("");
     const result = await invoke("journalLogs", { unit: "sshd", priority: 0, since, node: "nas" });
-    expect(mockExecSSH).toHaveBeenCalledWith(`journalctl --no-pager -n 50 --unit 'sshd' --priority 0 --since '${expected}'`, "nas");
+    expect(mockExecSSH).toHaveBeenCalledWith(`journalctl --no-pager -n 50 --unit='sshd' --priority 0 --since='${expected}'`, "nas");
     expect(result.content[0].text).toBe("No journal entries matched the filters.");
   });
 
@@ -1399,7 +1399,7 @@ describe("OS and log handlers", () => {
     mockExecSSH.mockResolvedValueOnce("=== Filesystem ===\n/dev/root 10G");
     const result = await invoke("diskUsage", { path: "/srv", depth: 2, node: "nas" });
     expect(cmd()).toContain("df -h");
-    expect(cmd()).toContain("sudo du -x -h --max-depth=2 /srv");
+    expect(cmd()).toContain("sudo du -x -h --max-depth=2 -- '/srv'");
     expect(cmd()).toContain("docker system df");
     expect(mockExecSSH.mock.calls[0].slice(1)).toEqual(["nas", { timeoutMs: TIMEOUTS.medium }]);
     expect(result.content[0].text).toContain("/dev/root 10G");
@@ -1418,7 +1418,7 @@ describe("containerScan", () => {
   it("scans the selected image with distinct severities and the long timeout", async () => {
     mockExecSSH.mockResolvedValueOnce("installed").mockResolvedValueOnce("No vulnerabilities found");
     const result = await invoke("containerScan", { image: "nginx:latest", severity: ["LOW", "HIGH", "LOW"], node: "nas" });
-    expect(mockExecSSH.mock.calls[1]).toEqual(["trivy image --quiet --severity LOW,HIGH --format table 'nginx:latest' 2>&1", "nas", { timeoutMs: TIMEOUTS.long }]);
+    expect(mockExecSSH.mock.calls[1]).toEqual(["trivy image --quiet --severity 'LOW,HIGH' --format table -- 'nginx:latest' 2>&1", "nas", { timeoutMs: TIMEOUTS.long }]);
     expect(result.content[0].text).toBe("No vulnerabilities found");
   });
 

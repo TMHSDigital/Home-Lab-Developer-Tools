@@ -6,6 +6,7 @@ import { nodeParam } from "../utils/node-param.js";
 import { confirmParam, confirmCancelled } from "../utils/confirm-param.js";
 import { buildComposeCommand, buildServiceCommand, buildStackCommand, SERVICE_NAME_RE } from "../utils/compose.js";
 import { destructive } from "../utils/annotations.js";
+import { sh, type ShellCommand } from "../utils/shell.js";
 
 const inputSchema = {
   ...nodeParam,
@@ -25,15 +26,15 @@ const inputSchema = {
   ...confirmParam,
 };
 
-function upCommand(stacks: string[] | undefined, node?: string, services?: string[]): string {
+function upCommand(stacks: string[] | undefined, node?: string, services?: string[]): ShellCommand {
   if (services && services.length > 0) {
     if (stacks && stacks.length > 0) throw new Error("Give stacks or services, not both.");
-    return buildServiceCommand(["up -d $services 2>&1"], services, node);
+    return buildServiceCommand([sh`up -d $services 2>&1`], services, node);
   }
   // Orphan removal is only safe when the whole project is brought up.
   return stacks && stacks.length > 0
-    ? buildStackCommand(["up -d $services 2>&1"], stacks, node)
-    : buildComposeCommand("up -d --remove-orphans 2>&1", node);
+    ? buildStackCommand([sh`up -d $services 2>&1`], stacks, node)
+    : buildComposeCommand(sh`up -d --remove-orphans 2>&1`, node);
 }
 
 export function register(server: McpServer): void {

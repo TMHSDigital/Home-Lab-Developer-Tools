@@ -5,10 +5,11 @@ import { errorResponse } from "../utils/response.js";
 import { nodeParam } from "../utils/node-param.js";
 import { sinceSchema, toDockerSince } from "../utils/since-param.js";
 import { READ_ONLY } from "../utils/annotations.js";
+import { containerSchema, NOTHING, sh } from "../utils/shell.js";
 
 const inputSchema = {
   ...nodeParam,
-  service: z.string().min(1).describe("Container name to get logs from"),
+  service: containerSchema().describe("Container name to get logs from"),
   lines: z
     .number()
     .int()
@@ -30,9 +31,9 @@ export function register(server: McpServer): void {
     },
     async (args) => {
       try {
-        const since = args.since ? ` --since ${toDockerSince(args.since)}` : "";
+        const since = args.since ? sh` --since ${toDockerSince(args.since)}` : NOTHING;
         const output = await execSSH(
-          `docker logs --tail ${args.lines}${since} ${args.service} 2>&1`,
+          sh`docker logs --tail ${args.lines}${since} -- ${args.service} 2>&1`,
           args.node,
         );
 

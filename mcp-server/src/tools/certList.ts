@@ -7,6 +7,7 @@ import { fanOut, nodeOrAllParam } from "../utils/fan-out.js";
 import { READ_ONLY } from "../utils/annotations.js";
 import { completeJson } from "../utils/json-output.js";
 import { certVerdict, parseCertbot, parseNpmCerts, warnDaysParam, type CertExpiry } from "../utils/cert-verdict.js";
+import { sh } from "../utils/shell.js";
 
 const inputSchema = { ...nodeOrAllParam, ...warnDaysParam };
 
@@ -29,8 +30,7 @@ export function register(server: McpServer): void {
         try {
           // One round trip: check for certbot and list certificates together.
           const certbotOutput = await execSSH(
-            `if command -v certbot >/dev/null 2>&1; then sudo certbot certificates 2>&1; ` +
-              `else echo '${CERTBOT_MISSING}'; fi`,
+            sh`if command -v certbot >/dev/null 2>&1; then sudo certbot certificates 2>&1; else echo ${CERTBOT_MISSING}; fi`,
             args.node,
           );
 

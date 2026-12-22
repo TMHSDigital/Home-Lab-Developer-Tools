@@ -5,7 +5,7 @@ import { errorResponse } from "../utils/response.js";
 import { nodeParam } from "../utils/node-param.js";
 import { CommandFailedError } from "../utils/errors.js";
 import { READ_ONLY } from "../utils/annotations.js";
-import { shellQuote } from "../utils/shell.js";
+import { sh } from "../utils/shell.js";
 import { certVerdict, parseNotAfter, warnDaysParam } from "../utils/cert-verdict.js";
 
 const inputSchema = {
@@ -32,8 +32,7 @@ export function register(server: McpServer): void {
         const target = args.domain.includes(":") ? args.domain : `${args.domain}:443`;
         const serverName = args.domain.split(":")[0];
         const cmd =
-          `echo | openssl s_client -servername ${shellQuote(serverName)} -connect ${shellQuote(target)} 2>/dev/null ` +
-          `| openssl x509 -noout -subject -issuer -dates -fingerprint 2>&1`;
+          sh`echo | openssl s_client -servername ${serverName} -connect ${target} 2>/dev/null | openssl x509 -noout -subject -issuer -dates -fingerprint 2>&1`;
         const output = await execSSH(cmd, args.node);
         return {
           content: [{

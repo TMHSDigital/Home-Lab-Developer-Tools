@@ -5,12 +5,11 @@ import { errorResponse } from "../utils/response.js";
 import { nodeParam } from "../utils/node-param.js";
 import { confirmParam, confirmCancelled } from "../utils/confirm-param.js";
 import { destructive } from "../utils/annotations.js";
+import { NOTHING, optionalText, sh, type ShellCommand } from "../utils/shell.js";
 
 const inputSchema = {
   ...nodeParam,
-  domain: z
-    .string()
-    .optional()
+  domain: optionalText(z.string().regex(/^[^/\u0000-\u001f\u007f-][^/\u0000-\u001f\u007f]{0,254}$/, "Use a certificate name from homelab_certList"))
     .describe("Specific certificate name to renew. Renews all eligible certificates if omitted"),
   force: z
     .boolean()
@@ -23,9 +22,9 @@ const inputSchema = {
   ...confirmParam,
 };
 
-function renewCommand(domain?: string, force = false): string {
-  if (!domain) return "sudo certbot renew 2>&1";
-  return `sudo certbot renew --cert-name '${domain}'${force ? " --force-renewal" : ""} 2>&1`;
+function renewCommand(domain?: string, force = false): ShellCommand {
+  if (!domain) return sh`sudo certbot renew 2>&1`;
+  return sh`sudo certbot renew --cert-name=${domain}${force ? sh` --force-renewal` : NOTHING} 2>&1`;
 }
 
 export function register(server: McpServer): void {
@@ -47,7 +46,7 @@ export function register(server: McpServer): void {
 
       try {
         const certbotCheck = await execSSH(
-          "command -v certbot >/dev/null 2>&1 && echo 'installed' || echo 'missing'",
+          sh`command -v certbot >/dev/null 2>&1 && echo 'installed' || echo 'missing'`,
           args.node,
         );
 

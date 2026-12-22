@@ -4,6 +4,7 @@ import { execSSH } from "../utils/ssh-api.js";
 import { errorResponse } from "../utils/response.js";
 import { buildComposeCommand } from "../utils/compose.js";
 import { READ_ONLY } from "../utils/annotations.js";
+import { sh } from "../utils/shell.js";
 
 export function register(server: McpServer): void {
   server.registerTool(
@@ -16,7 +17,7 @@ export function register(server: McpServer): void {
     async (args) => {
       try {
         const output = await execSSH(
-          buildComposeCommand(`ps --format "table {{.Name}}\\t{{.Status}}\\t{{.Ports}}" 2>&1`, args.node),
+          buildComposeCommand(sh`ps --format "table {{.Name}}\\t{{.Status}}\\t{{.Ports}}" 2>&1`, args.node),
           args.node,
         );
 

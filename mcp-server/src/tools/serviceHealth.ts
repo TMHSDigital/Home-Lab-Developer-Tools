@@ -4,12 +4,11 @@ import { execSSH } from "../utils/ssh-api.js";
 import { forNodes, nodeOrAllParam } from "../utils/fan-out.js";
 import { exactNameFilter } from "../utils/container-filter.js";
 import { READ_ONLY } from "../utils/annotations.js";
+import { containerSchema as containerName, NOTHING, optionalText, sh } from "../utils/shell.js";
 
 const inputSchema = {
   ...nodeOrAllParam,
-  service: z
-    .string()
-    .optional()
+  service: optionalText(containerName())
     .describe("Exact container name to check, or omit for all"),
 };
 
@@ -23,8 +22,8 @@ const containerSchema = z.object({
 /** Container table and problem summary for one node. */
 async function healthReport(service: string | undefined, node: string | undefined): Promise<string> {
   // `service` is an exact container name, like in serviceLogs and serviceRestart.
-  const filter = service ? exactNameFilter(service) : "";
-  const ps = await execSSH(`docker ps -a ${filter} --format '{{json .}}'`, node);
+  const filter = service ? exactNameFilter(service) : NOTHING;
+  const ps = await execSSH(sh`docker ps -a ${filter} --format '{{json .}}'`, node);
 
   const containers = ps.trim()
     ? ps.trim().split("\n").map((line) => containerSchema.parse(JSON.parse(line)))

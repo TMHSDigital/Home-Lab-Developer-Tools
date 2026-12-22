@@ -3,17 +3,18 @@ import { execSSH } from "../utils/ssh-api.js";
 import { forNodes, nodeOrAllParam } from "../utils/fan-out.js";
 import { sectionScript, BASE_STATUS_SECTIONS } from "../utils/section-script.js";
 import { READ_ONLY } from "../utils/annotations.js";
+import { sh, type ShellCommand } from "../utils/shell.js";
 
 /** Run a vcgencmd subcommand, or print N/A on nodes without it (non-Pi hardware). */
-function vcgencmd(args: string): string {
-  return `if command -v vcgencmd >/dev/null 2>&1; then vcgencmd ${args}; else echo 'N/A'; fi`;
+function vcgencmd(args: ShellCommand): ShellCommand {
+  return sh`if command -v vcgencmd >/dev/null 2>&1; then vcgencmd ${args}; else echo 'N/A'; fi`;
 }
 
 export const STATUS_COMMAND = sectionScript([
   ...BASE_STATUS_SECTIONS,
-  ["ARM Clock", vcgencmd("measure_clock arm")],
-  ["Core Voltage", vcgencmd("measure_volts core")],
-  ["Throttle Status", vcgencmd("get_throttled")],
+  ["ARM Clock", vcgencmd(sh`measure_clock arm`)],
+  ["Core Voltage", vcgencmd(sh`measure_volts core`)],
+  ["Throttle Status", vcgencmd(sh`get_throttled`)],
 ]);
 
 /** get_throttled bits: n is "now", n + 16 is "has occurred since boot". */

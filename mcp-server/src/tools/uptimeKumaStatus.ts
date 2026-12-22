@@ -6,6 +6,7 @@ import { nodeParam } from "../utils/node-param.js";
 import { SERVICES, servicePort, setting, curlErrorResponse } from "../utils/service-http.js";
 import { READ_ONLY } from "../utils/annotations.js";
 import { completeJson } from "../utils/json-output.js";
+import { sh } from "../utils/shell.js";
 
 const SERVICE = SERVICES.uptimeKuma;
 
@@ -118,7 +119,7 @@ export function register(server: McpServer): void {
         const base = `http://localhost:${port}/api/status-page`;
         const output = completeJson(
           await execSSH(
-            `curl -sf '${base}/${slug}' && printf '\\n%s\\n' '${SPLIT}' && curl -sf '${base}/heartbeat/${slug}'`,
+            sh`curl -sf ${`${base}/${slug}`} && printf '\\n%s\\n' ${SPLIT} && curl -sf ${`${base}/heartbeat/${slug}`}`,
             args.node,
           ),
         );

@@ -1,7 +1,7 @@
 import { errorResponse } from "./response.js";
 import { CommandFailedError } from "./errors.js";
 import { backupRepo } from "./config.js";
-import { shellQuote } from "./shell.js";
+import { NOTHING, sh, type ShellCommand } from "./shell.js";
 import { pathSetting } from "./path-setting.js";
 
 const MISSING_REPO = /does not exist|unable to open config file|Is there a repository at the following location/i;
@@ -10,8 +10,6 @@ const PASSWORD_PROBLEM = /empty password|password is not allowed|Resolving passw
 /** Env file sourced (when present) before running restic, as the backup script does. */
 export const DEFAULT_RESTIC_ENV_FILE = "/etc/restic-env";
 
-const quote = shellQuote;
-
 /**
  * Build `sudo restic -r <repo> <args>` for a node with the repository
  * credentials restic needs. sudo resets the environment, so:
@@ -19,16 +17,15 @@ const quote = shellQuote;
  *   sourced as root when it exists, providing RESTIC_PASSWORD and backend
  *   credentials the same way the backup script gets them.
  * - HOMELAB_RESTIC_PASSWORD_FILE, when set, is passed as --password-file.
- * `args` is appended as-is and must already be shell-quoted.
  */
-export function resticCommand(args: string, node?: string): string {
+export function resticCommand(args: ShellCommand, node?: string): ShellCommand {
   const repo = backupRepo(node);
   const envFile = pathSetting(node, "HOMELAB_RESTIC_ENV_FILE", DEFAULT_RESTIC_ENV_FILE);
   const passwordFile = pathSetting(node, "HOMELAB_RESTIC_PASSWORD_FILE");
-  const resticArgs = `-r ${quote(repo)}${passwordFile ? ` --password-file ${quote(passwordFile)}` : ""} ${args}`;
-  if (!envFile) return `sudo restic ${resticArgs}`;
+  const resticArgs = sh`-r ${repo}${passwordFile ? sh` --password-file ${passwordFile}` : NOTHING} ${args}`;
+  if (!envFile) return sh`sudo restic ${resticArgs}`;
   // The env file path is passed as $0 so restic's arguments need no re-quoting.
-  return `sudo sh -c 'if [ -f "$0" ]; then set -a; . "$0"; set +a; fi; exec restic "$@"' ${quote(envFile)} ${resticArgs}`;
+  return sh`sudo sh -c 'if [ -f "$0" ]; then set -a; . "$0"; set +a; fi; exec restic "$@"' ${envFile} ${resticArgs}`;
 }
 
 /**

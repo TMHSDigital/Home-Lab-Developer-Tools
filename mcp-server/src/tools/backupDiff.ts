@@ -5,11 +5,12 @@ import { nodeParam } from "../utils/node-param.js";
 import { backupRepo } from "../utils/config.js";
 import { resticCommand, resticErrorResponse } from "../utils/restic.js";
 import { READ_ONLY } from "../utils/annotations.js";
+import { sh, snapshotSchema } from "../utils/shell.js";
 
 const inputSchema = {
   ...nodeParam,
-  snapshotA: z.string().min(1).describe("First snapshot ID (older)"),
-  snapshotB: z.string().min(1).describe("Second snapshot ID (newer)"),
+  snapshotA: snapshotSchema().describe("First snapshot ID (older)"),
+  snapshotB: snapshotSchema().describe("Second snapshot ID (newer)"),
   limit: z
     .number()
     .int()
@@ -56,7 +57,7 @@ export function register(server: McpServer): void {
     async (args) => {
       try {
         const output = await execSSH(
-          resticCommand(`diff '${args.snapshotA}' '${args.snapshotB}' 2>&1`, args.node),
+          resticCommand(sh`diff -- ${args.snapshotA} ${args.snapshotB} 2>&1`, args.node),
           args.node,
           { timeoutMs: TIMEOUTS.medium },
         );

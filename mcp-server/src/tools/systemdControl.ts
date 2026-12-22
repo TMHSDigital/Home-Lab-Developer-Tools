@@ -6,7 +6,7 @@ import { nodeParam } from "../utils/node-param.js";
 import { confirmParam, confirmCancelled } from "../utils/confirm-param.js";
 import { destructive } from "../utils/annotations.js";
 
-import { UNIT_RE, UNIT_RE_MESSAGE } from "../utils/shell.js";
+import { sh, type ShellCommand, UNIT_RE, UNIT_RE_MESSAGE } from "../utils/shell.js";
 
 export { UNIT_RE };
 
@@ -29,12 +29,8 @@ const inputSchema = {
 };
 
 /** The command run for a confirmed call; prints the unit's state afterwards. */
-export function systemdControlCommand(unit: string, action: Action): string {
-  return (
-    `sudo systemctl ${action} '${unit}' && ` +
-    `echo "active: $(systemctl is-active '${unit}')" && ` +
-    `echo "enabled: $(systemctl is-enabled '${unit}' 2>/dev/null)"`
-  );
+export function systemdControlCommand(unit: string, action: Action): ShellCommand {
+  return sh`sudo systemctl ${action} -- ${unit} && echo "active: $(systemctl is-active -- ${unit})" && echo "enabled: $(systemctl is-enabled -- ${unit} 2>/dev/null)"`;
 }
 
 /** Refuse actions that would lock the caller out of the node. */

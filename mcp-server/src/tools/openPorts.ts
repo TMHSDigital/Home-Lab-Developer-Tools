@@ -3,6 +3,7 @@ import { execSSH } from "../utils/ssh-api.js";
 import { errorResponse } from "../utils/response.js";
 import { nodeParam } from "../utils/node-param.js";
 import { READ_ONLY } from "../utils/annotations.js";
+import { sh } from "../utils/shell.js";
 
 export function register(server: McpServer): void {
   server.registerTool(
@@ -14,7 +15,7 @@ export function register(server: McpServer): void {
     },
     async (args) => {
       try {
-        const output = await execSSH("sudo ss -tlnp 2>&1", args.node);
+        const output = await execSSH(sh`sudo ss -tlnp 2>&1`, args.node);
         return { content: [{ type: "text" as const, text: output }] };
       } catch (error) {
         return errorResponse(error);

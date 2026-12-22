@@ -6,6 +6,7 @@ import { nodeParam } from "../utils/node-param.js";
 import { confirmParam, confirmCancelled } from "../utils/confirm-param.js";
 import { buildComposeCommand, buildStackCommand } from "../utils/compose.js";
 import { destructive } from "../utils/annotations.js";
+import { NOTHING, sh, type ShellCommand } from "../utils/shell.js";
 
 const inputSchema = {
   ...nodeParam,
@@ -21,7 +22,7 @@ const inputSchema = {
   ...confirmParam,
 };
 
-function downCommand(args: { node?: string; stacks?: string[]; removeVolumes?: boolean }): string {
+function downCommand(args: { node?: string; stacks?: string[]; removeVolumes?: boolean }): ShellCommand {
   const subset = !!args.stacks && args.stacks.length > 0;
   if (subset && args.removeVolumes) {
     throw new Error(
@@ -29,12 +30,12 @@ function downCommand(args: { node?: string; stacks?: string[]; removeVolumes?: b
         "to the whole Compose project. Omit stacks, or remove the volume explicitly.",
     );
   }
-  const volFlag = args.removeVolumes ? " -v" : "";
+  const volFlag = args.removeVolumes ? sh` -v` : NOTHING;
   // `down` with a subset of files would also stop base services and treat
   // other stacks as orphans; stop and remove only this stack's services.
   return subset
-    ? buildStackCommand(["stop $services 2>&1", "rm -f $services 2>&1"], args.stacks!, args.node)
-    : buildComposeCommand(`down${volFlag} 2>&1`, args.node);
+    ? buildStackCommand([sh`stop $services 2>&1`, sh`rm -f $services 2>&1`], args.stacks!, args.node)
+    : buildComposeCommand(sh`down${volFlag} 2>&1`, args.node);
 }
 
 export function register(server: McpServer): void {

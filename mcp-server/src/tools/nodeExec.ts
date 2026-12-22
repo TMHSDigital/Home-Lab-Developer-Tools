@@ -4,6 +4,7 @@ import { execSSH } from "../utils/ssh-api.js";
 import { errorResponse } from "../utils/response.js";
 import { confirmParam, confirmCancelled } from "../utils/confirm-param.js";
 import { destructive } from "../utils/annotations.js";
+import { userCommandLine } from "../utils/shell.js";
 
 const inputSchema = {
   node: z.string().min(1).describe("Target node name from the node registry"),
@@ -21,11 +22,11 @@ export function register(server: McpServer): void {
     },
     async (args) => {
       if (!args.confirm) {
-        return confirmCancelled("Execution", { node: args.node, commands: () => [args.command] });
+        return confirmCancelled("Execution", { node: args.node, commands: () => [userCommandLine(args.command)] });
       }
 
       try {
-        const output = await execSSH(args.command, args.node);
+        const output = await execSSH(userCommandLine(args.command), args.node);
         return {
           content: [{
             type: "text" as const,

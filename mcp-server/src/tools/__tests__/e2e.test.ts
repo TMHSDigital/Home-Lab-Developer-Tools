@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { userCommandLine } from "../../utils/shell.js";
 import { runTool as run } from "./helpers/real-tool.js";
 import { execSSH } from "../../utils/ssh-api.js";
 import { register as piStatus } from "../piStatus.js";
@@ -15,7 +16,7 @@ const SKIP = process.env.HOMELAB_TEST_PI !== "true";
 
 describe.skipIf(SKIP)("e2e tests (live Pi, read-only tools)", { timeout: 60_000 }, () => {
   it("SSH connectivity", async () => {
-    expect(await execSSH("echo ok")).toBe("ok");
+    expect(await execSSH(userCommandLine("echo ok"))).toBe("ok");
   });
 
   it("homelab_sshTest", async () => {

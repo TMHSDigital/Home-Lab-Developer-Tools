@@ -5,12 +5,11 @@ import { errorResponse } from "../utils/response.js";
 import { nodeParam } from "../utils/node-param.js";
 import { READ_ONLY } from "../utils/annotations.js";
 import { sinceSchema, toJournalSince } from "../utils/since-param.js";
+import { joinCommands, optionalText, sh } from "../utils/shell.js";
 
 const inputSchema = {
   ...nodeParam,
-  unit: z
-    .string()
-    .optional()
+  unit: optionalText(z.string().regex(/^[A-Za-z0-9@._:\\*?[\]-]+$/, "Use a unit name such as docker.service; * matches several"))
     .describe("Systemd unit name to filter (e.g. docker.service, ssh.service)"),
   priority: z
     .number()
@@ -40,11 +39,11 @@ export function register(server: McpServer): void {
     },
     async (args) => {
       try {
-        const parts = ["journalctl", "--no-pager", `-n ${args.lines}`];
-        if (args.unit) parts.push(`--unit '${args.unit}'`);
-        if (args.priority !== undefined) parts.push(`--priority ${args.priority}`);
-        if (args.since) parts.push(`--since '${toJournalSince(args.since)}'`);
-        const output = await execSSH(parts.join(" "), args.node);
+        const parts = [sh`journalctl --no-pager -n ${args.lines}`];
+        if (args.unit) parts.push(sh`--unit=${args.unit}`);
+        if (args.priority !== undefined) parts.push(sh`--priority ${args.priority}`);
+        if (args.since) parts.push(sh`--since=${toJournalSince(args.since)}`);
+        const output = await execSSH(joinCommands(parts, " "), args.node);
         return { content: [{ type: "text" as const, text: output || "No journal entries matched the filters." }] };
       } catch (error) {
         return errorResponse(error);

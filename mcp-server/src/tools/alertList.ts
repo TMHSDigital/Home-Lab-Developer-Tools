@@ -4,6 +4,7 @@ import { execSSH } from "../utils/ssh-api.js";
 import { nodeParam } from "../utils/node-param.js";
 import { SERVICES, servicePort, curlErrorResponse } from "../utils/service-http.js";
 import { READ_ONLY } from "../utils/annotations.js";
+import { sh } from "../utils/shell.js";
 
 const SERVICE = SERVICES.alertmanager;
 
@@ -39,7 +40,7 @@ export function register(server: McpServer): void {
         port = servicePort(SERVICE, args.node);
         const stateParam = args.state ? `?${STATE_FILTERS[args.state]}` : "";
         const output = await execSSH(
-          `curl -sf 'http://localhost:${port}/api/v2/alerts${stateParam}'`,
+          sh`curl -sf ${`http://localhost:${port}/api/v2/alerts${stateParam}`}`,
           args.node,
         );
 

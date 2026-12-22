@@ -179,6 +179,7 @@ describe("tool input schemas", () => {
         .map(([key, s]) => {
           const options = (s as { options?: unknown[] }).options;
           if (Array.isArray(options)) return [key, options[0]];
+          if (key === "snapshot") return [key, "latest"];
           if (key === "dashboardJson") return [key, '{"title":"Pi"}'];
           return [key, (s as z.ZodType).safeParse("x").success ? "x" : true];
         }),

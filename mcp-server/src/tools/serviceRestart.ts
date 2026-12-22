@@ -6,10 +6,11 @@ import { nodeParam } from "../utils/node-param.js";
 import { confirmParam, confirmCancelled } from "../utils/confirm-param.js";
 import { destructive } from "../utils/annotations.js";
 import { exactNameFilter } from "../utils/container-filter.js";
+import { containerSchema as containerName, sh } from "../utils/shell.js";
 
 const inputSchema = {
   ...nodeParam,
-  service: z.string().min(1).describe("Container name to restart"),
+  service: containerName().describe("Container name to restart"),
   ...confirmParam,
 };
 
@@ -31,16 +32,16 @@ export function register(server: McpServer): void {
       if (!args.confirm) {
         return confirmCancelled("Restart", {
           node: args.node,
-          commands: () => [`docker restart ${args.service}`],
+          commands: () => [sh`docker restart -- ${args.service}`],
           note: "Afterwards it reports the container's status.",
         });
       }
 
       try {
-        await execSSH(`docker restart ${args.service}`, args.node);
+        await execSSH(sh`docker restart -- ${args.service}`, args.node);
         // -a keeps a container that exited right after starting in the list.
         const ps = await execSSH(
-          `docker ps -a ${exactNameFilter(args.service)} --format '{{json .}}'`,
+          sh`docker ps -a ${exactNameFilter(args.service)} --format '{{json .}}'`,
           args.node,
         );
         const line = ps.trim().split("\n")[0];

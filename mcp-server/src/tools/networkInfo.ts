@@ -4,14 +4,15 @@ import { execSSH } from "../utils/ssh-api.js";
 import { errorResponse } from "../utils/response.js";
 import { sectionScript, type Section } from "../utils/section-script.js";
 import { READ_ONLY } from "../utils/annotations.js";
+import { sh } from "../utils/shell.js";
 
 export const NETWORK_SECTIONS: Section[] = [
-  ["IP Addresses", "ip -4 addr show | awk '/inet /{print $NF, $2}'"],
-  ["Default Gateway", "ip route show default | grep . || echo 'No default route'"],
-  ["DNS", "grep nameserver /etc/resolv.conf || echo 'No nameserver entries in /etc/resolv.conf'"],
+  ["IP Addresses", sh`ip -4 addr show | awk '/inet /{print $NF, $2}'`],
+  ["Default Gateway", sh`ip route show default | grep . || echo 'No default route'`],
+  ["DNS", sh`grep nameserver /etc/resolv.conf || echo 'No nameserver entries in /etc/resolv.conf'`],
   [
     "Tailscale",
-    "if command -v tailscale >/dev/null 2>&1; then tailscale status; else echo 'Tailscale not installed'; fi",
+    sh`if command -v tailscale >/dev/null 2>&1; then tailscale status; else echo 'Tailscale not installed'; fi`,
   ],
 ];
 

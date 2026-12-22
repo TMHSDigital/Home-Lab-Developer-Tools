@@ -1,4 +1,5 @@
 import { describe, it, expect, afterEach } from "vitest";
+import { sh } from "../shell.js";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
@@ -233,7 +234,7 @@ describe("execSSH key handling", () => {
   it("rejects quickly with SSHAuthError when the key file is missing", async () => {
     process.env.HOMELAB_PI_KEY_PATH = "~/.ssh/definitely-missing-homelab-test-key";
     const start = Date.now();
-    await expect(execSSH("echo ok")).rejects.toBeInstanceOf(SSHAuthError);
+    await expect(execSSH(sh`echo ok`)).rejects.toBeInstanceOf(SSHAuthError);
     expect(Date.now() - start).toBeLessThan(1000);
   });
 });

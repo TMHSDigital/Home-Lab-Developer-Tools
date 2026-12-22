@@ -6,27 +6,22 @@ import { backupRepo } from "../utils/config.js";
 import { resticCommand, resticErrorResponse } from "../utils/restic.js";
 import { confirmParam, confirmCancelled } from "../utils/confirm-param.js";
 import { destructive } from "../utils/annotations.js";
+import { lineSchema, NOTHING, optionalText, sh, snapshotSchema, type ShellCommand } from "../utils/shell.js";
 
 const inputSchema = {
   ...nodeParam,
-  snapshot: z
-    .string()
-    .min(1)
+  snapshot: snapshotSchema()
     .describe('Snapshot ID to restore (short hash or "latest")'),
-  target: z
-    .string()
-    .min(1)
+  target: lineSchema()
     .describe("Destination path on the Pi to restore files into"),
-  include: z
-    .string()
-    .optional()
+  include: optionalText(lineSchema())
     .describe("Only restore files matching this pattern (e.g. /opt/homelab/docker/)"),
   ...confirmParam,
 };
 
-function restoreCommand(args: { node?: string; snapshot: string; target: string; include?: string }): string {
-  const includeFlag = args.include ? ` --include '${args.include}'` : "";
-  return resticCommand(`restore '${args.snapshot}' --target '${args.target}'${includeFlag} 2>&1`, args.node);
+function restoreCommand(args: { node?: string; snapshot: string; target: string; include?: string }): ShellCommand {
+  const includeFlag = args.include ? sh` --include=${args.include}` : NOTHING;
+  return resticCommand(sh`restore --target=${args.target}${includeFlag} -- ${args.snapshot} 2>&1`, args.node);
 }
 
 export function register(server: McpServer): void {

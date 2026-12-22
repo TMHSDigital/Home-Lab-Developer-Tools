@@ -6,18 +6,18 @@ import { nodeParam } from "../utils/node-param.js";
 import { confirmParam, confirmCancelled } from "../utils/confirm-param.js";
 import { destructive } from "../utils/annotations.js";
 import { sinceSchema, toDockerSince } from "../utils/since-param.js";
-import { shellQuote } from "../utils/shell.js";
+import { NOTHING, sh, type ShellCommand } from "../utils/shell.js";
 
 /**
  * What can be pruned. Volumes are deliberately absent: they hold service
  * data, and removing them belongs to a deliberate, backed-up step.
  */
 const TARGETS = {
-  dangling: "docker image prune -f",
-  images: "docker image prune -a -f",
-  containers: "docker container prune -f",
-  buildCache: "docker builder prune -f",
-  networks: "docker network prune -f",
+  dangling: sh`docker image prune -f`,
+  images: sh`docker image prune -a -f`,
+  containers: sh`docker container prune -f`,
+  buildCache: sh`docker builder prune -f`,
+  networks: sh`docker network prune -f`,
 } as const;
 
 type Target = keyof typeof TARGETS;
@@ -38,9 +38,9 @@ const inputSchema = {
   ...confirmParam,
 };
 
-export function buildPruneCommands(targets: Target[], until?: string): string[] {
-  const filter = until ? ` --filter ${shellQuote(`until=${toDockerSince(until)}`)}` : "";
-  return [...new Set(targets)].map((t) => `${TARGETS[t]}${filter} 2>&1`);
+export function buildPruneCommands(targets: Target[], until?: string): ShellCommand[] {
+  const filter = until ? sh` --filter ${`until=${toDockerSince(until)}`}` : NOTHING;
+  return [...new Set(targets)].map((t) => sh`${TARGETS[t]}${filter} 2>&1`);
 }
 
 export function register(server: McpServer): void {
@@ -67,7 +67,7 @@ export function register(server: McpServer): void {
         for (const cmd of buildPruneCommands(targets, args.until)) {
           const out = await execSSH(cmd, args.node, { timeoutMs: TIMEOUTS.medium });
           const reclaimed = out.match(/Total reclaimed space:.*$/m)?.[0] ?? "Nothing to remove.";
-          sections.push(`${cmd.replace(/ 2>&1$/, "")}\n  ${reclaimed}`);
+          sections.push(`${String(cmd).replace(/ 2>&1$/, "")}\n  ${reclaimed}`);
         }
         return { content: [{ type: "text" as const, text: sections.join("\n") }] };
       } catch (error) {

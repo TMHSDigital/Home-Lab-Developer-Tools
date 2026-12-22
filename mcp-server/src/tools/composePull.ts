@@ -5,6 +5,7 @@ import { errorResponse } from "../utils/response.js";
 import { nodeParam } from "../utils/node-param.js";
 import { buildComposeCommand, buildServiceCommand, buildStackCommand, SERVICE_NAME_RE } from "../utils/compose.js";
 import { changesState } from "../utils/annotations.js";
+import { joinCommands, sh, type ShellCommand } from "../utils/shell.js";
 
 const inputSchema = {
   ...nodeParam,
@@ -21,28 +22,24 @@ const inputSchema = {
 
 const MARK = "__IMAGE_CHANGES__";
 
-const SNAPSHOT =
-  "docker image ls --no-trunc --format '{{.Repository}}:{{.Tag}} {{.ID}}' 2>/dev/null | grep -v '<none>'";
+const SNAPSHOT = sh`docker image ls --no-trunc --format '{{.Repository}}:{{.Tag}} {{.ID}}' 2>/dev/null | grep -v '<none>'`;
 
 /**
  * Wrap a pull command so it also reports which image tags now point at a
  * different image ID, with the OCI version label of the old and new image
  * where the image sets one. The pull's exit status is kept.
  */
-export function withImageChanges(pull: string): string {
-  return [
-    `ver() { [ -n "$1" ] && docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.version"}}' "$1" 2>/dev/null; }`,
-    `before=$(${SNAPSHOT})`,
-    `{ ${pull}; }`,
-    "rc=$?",
-    `after=$(${SNAPSHOT})`,
-    `echo ${MARK}`,
-    `printf '%s\\n' "$after" | while read -r ref id; do [ -n "$ref" ] || continue; ` +
-      `old=$(printf '%s\\n' "$before" | awk -v r="$ref" '$1==r{print $2; exit}'); ` +
-      `[ "$old" = "$id" ] && continue; ` +
-      `echo "$ref|\${old:-none}|$id|$(ver "$old")|$(ver "$id")"; done`,
-    "exit $rc",
-  ].join("; ");
+export function withImageChanges(pull: ShellCommand): ShellCommand {
+  return joinCommands([
+    sh`ver() { [ -n "$1" ] && docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.version"}}' "$1" 2>/dev/null; }`,
+    sh`before=$(${SNAPSHOT})`,
+    sh`{ ${pull}; }`,
+    sh`rc=$?`,
+    sh`after=$(${SNAPSHOT})`,
+    sh`echo ${MARK}`,
+    sh`printf '%s\\n' "$after" | while read -r ref id; do [ -n "$ref" ] || continue; old=$(printf '%s\\n' "$before" | awk -v r="$ref" '$1==r{print $2; exit}'); [ "$old" = "$id" ] && continue; echo "$ref|\${old:-none}|$id|$(ver "$old")|$(ver "$id")"; done`,
+    sh`exit $rc`,
+  ], "; ");
 }
 
 const shortId = (id: string) => id.replace(/^sha256:/, "").slice(0, 12);
@@ -71,14 +68,14 @@ export function formatPullOutput(output: string): string {
   return pull ? `${pull}\n\n${summary}` : summary;
 }
 
-export function pullCommand(args: { stacks?: string[]; services?: string[]; node?: string }): string {
+export function pullCommand(args: { stacks?: string[]; services?: string[]; node?: string }): ShellCommand {
   if (args.services && args.services.length > 0) {
     if (args.stacks && args.stacks.length > 0) throw new Error("Give stacks or services, not both.");
-    return buildServiceCommand(["pull $services 2>&1"], args.services, args.node);
+    return buildServiceCommand([sh`pull $services 2>&1`], args.services, args.node);
   }
   return args.stacks && args.stacks.length > 0
-    ? buildStackCommand(["pull $services 2>&1"], args.stacks, args.node)
-    : buildComposeCommand("pull 2>&1", args.node);
+    ? buildStackCommand([sh`pull $services 2>&1`], args.stacks, args.node)
+    : buildComposeCommand(sh`pull 2>&1`, args.node);
 }
 
 // Intentionally ungated: pull only downloads images, does not change running state.

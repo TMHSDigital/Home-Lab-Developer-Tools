@@ -2,11 +2,12 @@ import { describe, it, expect } from "vitest";
 import { spawnSync } from "node:child_process";
 import { sectionScript, CPU_TEMP_COMMAND } from "../section-script.js";
 import { NETWORK_SECTIONS } from "../../tools/networkInfo.js";
+import { sh, type ShellCommand } from "../shell.js";
 import { assertCommandSafe } from "../ssh-api.js";
 
 /** Run a script with POSIX sh; null when no sh is available (skips the test). */
-function runSh(script: string): { stdout: string; status: number | null } | null {
-  const r = spawnSync("sh", ["-c", script], { encoding: "utf8" });
+function runSh(script: string | ShellCommand): { stdout: string; status: number | null } | null {
+  const r = spawnSync("sh", ["-c", String(script)], { encoding: "utf8" });
   if (r.error) return null;
   return { stdout: r.stdout, status: r.status };
 }
@@ -16,11 +17,11 @@ const hasSh = runSh("true") !== null;
 describe("sectionScript", () => {
   it("keeps running after a failing section and reports its exit status", () => {
     const script = sectionScript([
-      ["A", "echo a"],
-      ["B", "echo partial; echo oops >&2; exit 3"],
-      ["C", "echo c"],
+      ["A", sh`echo a`],
+      ["B", sh`echo partial; echo oops >&2; exit 3`],
+      ["C", sh`echo c`],
     ]);
-    expect(() => assertCommandSafe(script)).not.toThrow();
+    expect(() => assertCommandSafe(String(script))).not.toThrow();
     const r = runSh(script);
     if (!r) return;
     expect(r.status).toBe(0);
@@ -30,7 +31,7 @@ describe("sectionScript", () => {
   });
 
   it("quotes labels so a path in a label cannot break the script", () => {
-    const r = runSh(sectionScript([["Usage (/it's here)", "echo ok"]]));
+    const r = runSh(sectionScript([["Usage (/it's here)", sh`echo ok`]]));
     if (!r) return;
     expect(r.stdout).toBe("=== Usage (/it's here) ===\nok\n\n");
   });
@@ -56,8 +57,8 @@ describe("sectionScript", () => {
       "docker() { echo 'TYPE TOTAL'; }",
     ].join("; ");
     const script = sectionScript([
-      ["Filesystem", "df -h"],
-      ["Docker Disk Usage", "if command -v docker >/dev/null 2>&1; then docker system df; else echo 'Docker not installed'; fi"],
+      ["Filesystem", sh`df -h`],
+      ["Docker Disk Usage", sh`if command -v docker >/dev/null 2>&1; then docker system df; else echo 'Docker not installed'; fi`],
     ]);
     const r = runSh(`${stubs}; ${script}`)!;
     expect(r.status).toBe(0);
@@ -66,7 +67,7 @@ describe("sectionScript", () => {
   });
 
   it.skipIf(!hasSh)("reports N/A for the CPU temperature on nodes without a thermal zone", () => {
-    const r = runSh(CPU_TEMP_COMMAND.replace(/\/sys\/class\/thermal\/thermal_zone0\/temp/g, "/nonexistent/temp"))!;
+    const r = runSh(String(CPU_TEMP_COMMAND).replace(/\/sys\/class\/thermal\/thermal_zone0\/temp/g, "/nonexistent/temp"))!;
     expect(r.stdout).toBe("N/A\n");
   });
 });

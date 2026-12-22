@@ -6,12 +6,11 @@
 import { execSSH, nodeSetting } from "./ssh-api.js";
 import { errorResponse } from "./response.js";
 import { CommandFailedError } from "./errors.js";
-import { shellQuote } from "./shell.js";
+import { sh, type ShellCommand } from "./shell.js";
 
 /**
- * Percent-encode a URL query value for a single-quoted curl URL.
- * encodeURIComponent leaves ! ' ( ) * as-is; a bare ' would end the shell
- * quoting, so those are encoded too.
+ * Percent-encode a URL query value, including ! ' ( ) * which
+ * encodeURIComponent leaves as they are.
  */
 export function encodeQueryValue(value: string): string {
   return encodeURIComponent(value).replace(
@@ -84,27 +83,25 @@ export function servicePort(service: ServiceDef, node?: string): number {
 }
 
 /** Basic-auth flag for AdGuard Home. */
-export function adguardAuth(node?: string): string {
+export function adguardAuth(node?: string): ShellCommand {
   const user = setting(node, "HOMELAB_ADGUARD_USER", "admin");
   const password = setting(node, "HOMELAB_ADGUARD_PASSWORD", "admin");
-  return `-u ${shellQuote(`${user}:${password}`)}`;
+  return sh`-u ${`${user}:${password}`}`;
 }
 
 /** Bearer token (preferred) or basic-auth flag for Grafana. */
-export function grafanaAuth(node?: string): string {
+export function grafanaAuth(node?: string): ShellCommand {
   const token = setting(node, "HOMELAB_GRAFANA_TOKEN");
   if (token) {
-    return `-H ${shellQuote(`Authorization: Bearer ${token}`)}`;
+    return sh`-H ${`Authorization: Bearer ${token}`}`;
   }
   const user = setting(node, "HOMELAB_GRAFANA_USER", "admin");
   const password = setting(node, "HOMELAB_GRAFANA_PASSWORD");
   if (password) {
-    return `-u ${shellQuote(`${user}:${password}`)}`;
+    return sh`-u ${`${user}:${password}`}`;
   }
-  return `-u 'admin:admin'`;
+  return sh`-u 'admin:admin'`;
 }
-
-export { shellQuote } from "./shell.js";
 
 /** Exit status of the NPM script when the login response has no token. */
 export const NPM_NO_TOKEN_EXIT = 65;
@@ -114,17 +111,12 @@ export const NPM_NO_TOKEN_EXIT = 65;
  * the token in the same SSH session, so each NPM call is one round trip.
  * curl failures keep their exit status (7, 22, 28) for curlErrorResponse.
  */
-export function npmGetCommand(path: string, port: number, node?: string): string {
+export function npmGetCommand(path: string, port: number, node?: string): ShellCommand {
   const email = setting(node, "HOMELAB_NPM_EMAIL", "admin@example.com");
   const password = setting(node, "HOMELAB_NPM_PASSWORD", "changeme");
   const payload = JSON.stringify({ identity: email, secret: password });
   const base = `http://localhost:${port}/api`;
-  return [
-    `resp=$(curl -sf -X POST -H 'Content-Type: application/json' -d ${shellQuote(payload)} '${base}/tokens') || exit $?`,
-    `token=$(printf '%s' "$resp" | sed -n 's/.*"token" *: *"\\([^"]*\\)".*/\\1/p')`,
-    `if [ -z "$token" ]; then echo 'Nginx Proxy Manager login returned no token. Check HOMELAB_NPM_EMAIL and HOMELAB_NPM_PASSWORD.' >&2; exit ${NPM_NO_TOKEN_EXIT}; fi`,
-    `curl -sf -H "Authorization: Bearer $token" '${base}${path}'`,
-  ].join("; ");
+  return sh`resp=$(curl -sf -X POST -H 'Content-Type: application/json' -d ${payload} ${`${base}/tokens`}) || exit $?; token=$(printf '%s' "$resp" | sed -n 's/.*"token" *: *"\\([^"]*\\)".*/\\1/p'); if [ -z "$token" ]; then echo 'Nginx Proxy Manager login returned no token. Check HOMELAB_NPM_EMAIL and HOMELAB_NPM_PASSWORD.' >&2; exit ${NPM_NO_TOKEN_EXIT}; fi; curl -sf -H "Authorization: Bearer $token" ${`${base}${path}`}`;
 }
 
 /** Log in to Nginx Proxy Manager and GET an API path in one SSH round trip. */

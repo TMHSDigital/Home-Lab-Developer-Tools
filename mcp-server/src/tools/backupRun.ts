@@ -5,6 +5,7 @@ import { nodeParam } from "../utils/node-param.js";
 import { confirmParam, confirmCancelled } from "../utils/confirm-param.js";
 import { destructive } from "../utils/annotations.js";
 import { requiredPathSetting } from "../utils/path-setting.js";
+import { sh, type ShellCommand } from "../utils/shell.js";
 
 const inputSchema = {
   ...nodeParam,
@@ -20,16 +21,11 @@ export function backupScript(node?: string): string {
 
 // Check for the script separately so "not found" is only reported when it is
 // actually missing. A failing backup exits non-zero and surfaces as an error
-// with the tail of its output. The path is validated, so quoting is enough.
-export function backupCommand(node?: string): string {
+// with the tail of its output.
+export function backupCommand(node?: string): ShellCommand {
   const script = backupScript(node);
-  return (
-    `if ! sudo test -x '${script}'; then ` +
-    `echo 'Backup script not found or not executable at ${script}. Set HOMELAB_BACKUP_SCRIPT.' >&2; exit 127; fi; ` +
-    `out=$(sudo '${script}' 2>&1); rc=$?; ` +
-    `if [ "$rc" -ne 0 ]; then printf '%s\\n' "$out" | tail -40 >&2; exit "$rc"; fi; ` +
-    `printf '%s\\n' "$out"`
-  );
+  const missing = `Backup script not found or not executable at ${script}. Set HOMELAB_BACKUP_SCRIPT.`;
+  return sh`if ! sudo test -x ${script}; then echo ${missing} >&2; exit 127; fi; out=$(sudo ${script} 2>&1); rc=$?; if [ "$rc" -ne 0 ]; then printf '%s\\n' "$out" | tail -40 >&2; exit "$rc"; fi; printf '%s\\n' "$out"`;
 }
 
 export function register(server: McpServer): void {

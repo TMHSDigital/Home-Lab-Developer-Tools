@@ -1,10 +1,21 @@
 import { afterEach, beforeEach, vi, type MockedFunction } from "vitest";
+import { ShellCommand } from "../../../utils/shell.js";
 
 type SSHModule = typeof import("../../../utils/ssh-api.js");
 
-/** Keep config, guards, timeouts and error handling real; replace only transport. */
+/**
+ * Keep config, guards, timeouts and error handling real; replace only
+ * transport. Like the real execSSH, the mock refuses plain strings; it
+ * records each command as its text so tests can compare it.
+ */
 export function mockSSHModule(actual: SSHModule) {
-  return { ...actual, execSSH: vi.fn<SSHModule["execSSH"]>() };
+  const execSSH = new Proxy(vi.fn<SSHModule["execSSH"]>(), {
+    apply(target, self, [command, ...rest]: unknown[]) {
+      if (!ShellCommand.is(command)) throw new Error("execSSH needs a command built with sh");
+      return Reflect.apply(target, self, [String(command), ...rest]);
+    },
+  });
+  return { ...actual, execSSH };
 }
 
 /** Reset queued replies and implementations even after a failed assertion. */

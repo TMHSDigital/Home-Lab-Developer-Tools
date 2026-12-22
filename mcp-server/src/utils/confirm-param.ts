@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { assertCommandSafe, getNodeConfig } from "./ssh-api.js";
+import type { ShellCommand } from "./shell.js";
 
 export const confirmParam = {
   confirm: z
@@ -11,7 +12,7 @@ export const confirmParam = {
 export interface ConfirmPreview {
   node?: string;
   /** Built lazily so invalid arguments are reported in the preview. */
-  commands: () => string[];
+  commands: () => ShellCommand[];
   /** Extra steps the commands alone do not show (pre-checks, follow-ups). */
   note?: string;
 }
@@ -20,7 +21,7 @@ export interface ConfirmPreview {
 export function maskCredentials(text: string): string {
   return text
     .replace(/(-u\s+')(?:[^']|'\\'')*'/g, "$1****'")
-    .replace(/(Authorization:\s*Bearer\s+)[^'"\s]+/gi, "$1****")
+    .replace(/(Authorization:\s*Bearer\s+)(?:[^'"\n]|'\\'')+/gi, "$1****")
     .replace(/("(?:password|secret|token)"\s*:\s*")[^"]*"/gi, '$1****"');
 }
 
@@ -36,7 +37,8 @@ function renderPreview(preview: ConfirmPreview): string {
     lines.push(`Node: ${preview.node || "default"} (${cfg.username}@${cfg.host}${port})`);
     const commands = preview.commands();
     lines.push(commands.length > 1 ? "Commands:" : "Command:");
-    for (const command of commands) {
+    for (const built of commands) {
+      const command = String(built);
       lines.push(`  ${maskCredentials(command)}`);
       try {
         assertCommandSafe(command);

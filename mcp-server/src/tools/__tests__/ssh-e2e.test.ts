@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { userCommandLine } from "../../utils/shell.js";
 import { execSSH, errorResponse } from "../../utils/ssh-api.js";
 import { CommandFailedError } from "../../utils/errors.js";
 import { register as sshTest } from "../sshTest.js";
@@ -10,7 +11,7 @@ import { runTool } from "./helpers/real-tool.js";
 
 describe.skipIf(process.env.HOMELAB_TEST_SSH !== "true")("e2e tests (OpenSSH fixture)", { timeout: 60_000 }, () => {
   it("authenticates with a private key and runs a command", async () => {
-    expect(await execSSH("echo ok")).toBe("ok");
+    expect(await execSSH(userCommandLine("echo ok"))).toBe("ok");
   });
 
   it("reports SSH connectivity, hostname and uptime", async () => {
@@ -56,7 +57,7 @@ describe.skipIf(process.env.HOMELAB_TEST_SSH !== "true")("e2e tests (OpenSSH fix
     ["printf 'stderr diagnostic\\n' >&2; exit 23", "stderr diagnostic"],
     ["sh -c 'echo merged diagnostic >&2; exit 23' 2>&1", "merged diagnostic"],
   ])("preserves exit status and diagnostics for %s", async (command, diagnostic) => {
-    const error = await execSSH(command).catch((caught: unknown) => caught);
+    const error = await execSSH(userCommandLine(command)).catch((caught: unknown) => caught);
     expect(error).toBeInstanceOf(CommandFailedError);
     expect(error).toMatchObject({ exitCode: 23, command, message: diagnostic });
     const result = errorResponse(error);

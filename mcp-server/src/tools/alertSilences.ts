@@ -5,6 +5,7 @@ import { nodeParam } from "../utils/node-param.js";
 import { SERVICES, servicePort, curlErrorResponse } from "../utils/service-http.js";
 import { completeJson } from "../utils/json-output.js";
 import { READ_ONLY } from "../utils/annotations.js";
+import { sh } from "../utils/shell.js";
 
 const SERVICE = SERVICES.alertmanager;
 
@@ -69,7 +70,7 @@ export function register(server: McpServer): void {
       let port = SERVICE.defaultPort;
       try {
         port = servicePort(SERVICE, args.node);
-        const output = await execSSH(`curl -sf 'http://localhost:${port}/api/v2/silences'`, args.node);
+        const output = await execSSH(sh`curl -sf ${`http://localhost:${port}/api/v2/silences`}`, args.node);
         return { content: [{ type: "text" as const, text: summarizeSilences(completeJson(output), args.state) }] };
       } catch (error) {
         return curlErrorResponse(error, SERVICE, port);

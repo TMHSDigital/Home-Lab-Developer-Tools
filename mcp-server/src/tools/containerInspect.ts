@@ -4,11 +4,11 @@ import { execSSH } from "../utils/ssh-api.js";
 import { errorResponse } from "../utils/response.js";
 import { nodeParam } from "../utils/node-param.js";
 import { READ_ONLY } from "../utils/annotations.js";
-import { shellQuote } from "../utils/shell.js";
+import { containerSchema, sh, type ShellCommand } from "../utils/shell.js";
 
 const inputSchema = {
   ...nodeParam,
-  service: z.string().min(1).describe("Exact container name to inspect"),
+  service: containerSchema().describe("Exact container name to inspect"),
 };
 
 const MARK = "__STATS__";
@@ -18,15 +18,11 @@ const MARK = "__STATS__";
  * (never .Config.Env, which holds secrets), then a single docker stats
  * sample. A missing container fails the inspect and is reported by name.
  */
-export function buildInspectCommand(service: string): string {
-  const s = shellQuote(service);
+export function buildInspectCommand(service: string): ShellCommand {
   const format =
     "{{json .State}}\n{{.RestartCount}}\n{{json .HostConfig.RestartPolicy}}\n" +
     "{{.HostConfig.Memory}}\n{{.HostConfig.NanoCpus}}\n{{.Config.Image}}\n{{.Image}}";
-  return (
-    `docker inspect --type container -f ${shellQuote(format)} ${s} 2>&1 || exit $?; ` +
-    `echo ${MARK}; docker stats --no-stream --format '{{json .}}' ${s} 2>/dev/null || true`
-  );
+  return sh`docker inspect --type container -f ${format} -- ${service} 2>&1 || exit $?; echo ${MARK}; docker stats --no-stream --format '{{json .}}' -- ${service} 2>/dev/null || true`;
 }
 
 const stateSchema = z

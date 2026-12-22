@@ -35,7 +35,8 @@ afterEach(() => vi.unstubAllEnvs());
 describe("speedtestResults", () => {
   it.each([undefined, 10, 100])("requests up to %s newest results from the paginated API", async (count) => {
     const results = Array.from({ length: 120 }, (_, i) => ({ id: 120 - i }));
-    mockExecSSH.mockImplementation(async (command) => {
+    mockExecSSH.mockImplementation(async (built) => {
+      const command = String(built);
       const url = new URL(command.match(/'([^']+)'$/)![1]);
       expect(url.pathname).toBe("/api/v1/results");
       expect(url.searchParams.get("sort")).toBe("-created_at");
@@ -78,7 +79,8 @@ describe("speedtestResults", () => {
     }));
     mockExecSSH.mockResolvedValueOnce('{"data":[]}');
     await invoke({ node: "nas", count: 3 });
-    const [command, node] = mockExecSSH.mock.calls[0];
+    const [built, node] = mockExecSSH.mock.calls[0];
+    const command = String(built);
     expect(node).toBe("nas");
     expect(command).toContain("http://localhost:9876/api/v1/results?");
     expect(command).toContain("Authorization: Bearer 2|nas-token");
@@ -123,14 +125,14 @@ describe("speedtestResults", () => {
 
   it.each(["1|example-token", "it's-a-token"])("redacts token %j in dry-run and command-failure output", async (token) => {
     vi.stubEnv("HOMELAB_SPEEDTEST_TOKEN", token);
-    mockExecSSH.mockImplementationOnce(async (command) => { throw new DryRunError("pi.local", command); });
+    mockExecSSH.mockImplementationOnce(async (command) => { throw new DryRunError("pi.local", String(command)); });
     const dryRun = await invoke();
     expect(dryRun.isError).toBeUndefined();
     expect(dryRun.content[0].text).toContain("Nothing was run (HOMELAB_DRY_RUN)");
     expect(dryRun.content[0].text).toContain("Authorization: Bearer ****");
     expect(dryRun.content[0].text).not.toContain(token);
 
-    mockExecSSH.mockImplementationOnce(async (command) => { throw new CommandFailedError(command, 2, token); });
+    mockExecSSH.mockImplementationOnce(async (command) => { throw new CommandFailedError(String(command), 2, token); });
     const failure = await invoke();
     expect(failure.isError).toBe(true);
     expect(failure.content[0].text).toContain("Authorization: Bearer ****");

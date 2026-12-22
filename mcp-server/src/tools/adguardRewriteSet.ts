@@ -4,8 +4,9 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { execSSH } from "../utils/ssh-api.js";
 import { nodeParam } from "../utils/node-param.js";
 import { confirmParam, confirmCancelled, maskCredentials } from "../utils/confirm-param.js";
-import { SERVICES, servicePort, adguardAuth, shellQuote, curlErrorResponse } from "../utils/service-http.js";
+import { SERVICES, servicePort, adguardAuth, curlErrorResponse } from "../utils/service-http.js";
 import { destructive } from "../utils/annotations.js";
+import { sh } from "../utils/shell.js";
 
 const SERVICE = SERVICES.adguard;
 
@@ -43,9 +44,7 @@ export function register(server: McpServer): void {
     async (args) => {
       const command = () =>
         // Ignore curlrc so redirects are not followed and stdout contains only the status.
-        `curl -q -sf -o /dev/null -w '%{http_code}' ${adguardAuth(args.node)} -X POST -H 'Content-Type: application/json' ` +
-        `-d ${shellQuote(JSON.stringify({ domain: args.domain, answer: args.answer }))} ` +
-        `'http://localhost:${servicePort(SERVICE, args.node)}/control/rewrite/${args.action}'`;
+        sh`curl -q -sf -o /dev/null -w '%{http_code}' ${adguardAuth(args.node)} -X POST -H 'Content-Type: application/json' -d ${JSON.stringify({ domain: args.domain, answer: args.answer })} ${`http://localhost:${servicePort(SERVICE, args.node)}/control/rewrite/${args.action}`}`;
       if (!args.confirm) {
         return confirmCancelled("DNS rewrite", { node: args.node, commands: () => [command()] });
       }

@@ -5,6 +5,7 @@ import { completeJson } from "../utils/json-output.js";
 import { nodeParam } from "../utils/node-param.js";
 import { SERVICES, servicePort, grafanaAuth, curlErrorResponse } from "../utils/service-http.js";
 import { READ_ONLY } from "../utils/annotations.js";
+import { sh } from "../utils/shell.js";
 
 const SERVICE = SERVICES.grafana;
 
@@ -27,7 +28,7 @@ export function register(server: McpServer): void {
         port = servicePort(SERVICE, args.node);
         const auth = grafanaAuth(args.node);
         const output = await execSSH(
-          `curl -sf ${auth} 'http://localhost:${port}/api/dashboards/uid/${args.dashboard}'`,
+          sh`curl -sf ${auth} ${`http://localhost:${port}/api/dashboards/uid/${args.dashboard}`}`,
           args.node,
         );
 

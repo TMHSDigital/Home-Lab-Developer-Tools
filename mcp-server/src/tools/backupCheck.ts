@@ -5,6 +5,7 @@ import { nodeParam } from "../utils/node-param.js";
 import { backupRepo } from "../utils/config.js";
 import { resticCommand, resticErrorResponse } from "../utils/restic.js";
 import { READ_ONLY } from "../utils/annotations.js";
+import { NOTHING, sh } from "../utils/shell.js";
 
 /** restic --read-data-subset forms: a percentage ("5%") or a part ("1/10"). */
 export const READ_DATA_SUBSET_RE = /^(?:\d{1,2}(?:\.\d{1,2})?%|100%|[1-9]\d{0,3}\/[1-9]\d{0,3})$/;
@@ -33,8 +34,8 @@ export function register(server: McpServer): void {
       let repo = "";
       try {
         repo = backupRepo(args.node);
-        const subset = args.readDataSubset ? ` --read-data-subset='${args.readDataSubset}'` : "";
-        const output = await execSSH(resticCommand(`check${subset} 2>&1`, args.node), args.node, {
+        const subset = args.readDataSubset ? sh` --read-data-subset=${args.readDataSubset}` : NOTHING;
+        const output = await execSSH(resticCommand(sh`check${subset} 2>&1`, args.node), args.node, {
           timeoutMs: TIMEOUTS.long,
         });
         return { content: [{ type: "text" as const, text: output || "restic check finished with no output." }] };

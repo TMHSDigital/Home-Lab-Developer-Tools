@@ -5,6 +5,7 @@ import { completeJson } from "../utils/json-output.js";
 import { maskCredentials } from "../utils/confirm-param.js";
 import { SERVICES, servicePort, adguardAuth, curlErrorResponse } from "../utils/service-http.js";
 import { READ_ONLY } from "../utils/annotations.js";
+import { sh } from "../utils/shell.js";
 
 const SERVICE = SERVICES.adguard;
 
@@ -21,7 +22,7 @@ export function register(server: McpServer): void {
       try {
         port = servicePort(SERVICE, args.node);
         const output = completeJson(await execSSH(
-          `curl -sf ${adguardAuth(args.node)} 'http://localhost:${port}/control/rewrite/list'`,
+          sh`curl -sf ${adguardAuth(args.node)} ${`http://localhost:${port}/control/rewrite/list`}`,
           args.node,
         ));
         const entries: unknown = JSON.parse(output);

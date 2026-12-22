@@ -6,7 +6,7 @@ import { backupRepo } from "../utils/config.js";
 import { resticCommand, resticErrorResponse } from "../utils/restic.js";
 import { confirmParam, confirmCancelled } from "../utils/confirm-param.js";
 import { destructive } from "../utils/annotations.js";
-import { shellQuote } from "../utils/shell.js";
+import { sh, type ShellCommand } from "../utils/shell.js";
 
 /** Docker volume names: [a-zA-Z0-9][a-zA-Z0-9_.-]* */
 const VOLUME_RE = /^[A-Za-z0-9][A-Za-z0-9_.-]*$/;
@@ -24,13 +24,9 @@ const inputSchema = {
  * Resolve the volume's mountpoint on the node (it follows a relocated Docker
  * data-root and reports a missing volume by name), then back that path up.
  */
-export function volumeCommand(volume: string, node?: string): string {
-  const v = shellQuote(volume);
-  return (
-    `dir=$(docker volume inspect -f '{{.Mountpoint}}' ${v} 2>/dev/null) || ` +
-    `{ printf 'No such Docker volume: %s\\n' ${v} >&2; exit 1; }; ` +
-    resticCommand(`backup "$dir" --tag docker-volume --tag ${v} 2>&1`, node)
-  );
+export function volumeCommand(volume: string, node?: string): ShellCommand {
+  const backup = resticCommand(sh`backup --tag docker-volume --tag ${volume} -- "$dir" 2>&1`, node);
+  return sh`dir=$(docker volume inspect -f '{{.Mountpoint}}' -- ${volume} 2>/dev/null) || { printf 'No such Docker volume: %s\\n' ${volume} >&2; exit 1; }; ${backup}`;
 }
 
 export function register(server: McpServer): void {

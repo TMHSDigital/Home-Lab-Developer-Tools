@@ -4,6 +4,7 @@ import { errorResponse } from "../utils/response.js";
 import { nodeParam } from "../utils/node-param.js";
 import { confirmParam, confirmCancelled } from "../utils/confirm-param.js";
 import { destructive } from "../utils/annotations.js";
+import { sh } from "../utils/shell.js";
 
 const inputSchema = {
   ...nodeParam,
@@ -22,13 +23,13 @@ export function register(server: McpServer): void {
       if (!args.confirm) {
         return confirmCancelled("Reboot", {
           node: args.node,
-          commands: () => ["sudo shutdown -r +0"],
+          commands: () => [sh`sudo shutdown -r +0`],
           note: "Before rebooting it lists running containers and reads the uptime.",
         });
       }
 
       try {
-        const names = (await execSSH("docker ps --format '{{.Names}}' 2>/dev/null | sort", args.node))
+        const names = (await execSSH(sh`docker ps --format '{{.Names}}' 2>/dev/null | sort`, args.node))
           .split("\n")
           .map((n) => n.trim())
           .filter(Boolean);
@@ -40,11 +41,11 @@ export function register(server: McpServer): void {
             `Running containers before reboot: ${names.join(", ")}\n`;
         }
 
-        const uptime = await execSSH("uptime -p", args.node);
+        const uptime = await execSSH(sh`uptime -p`, args.node);
         preCheck += `Current uptime: ${uptime}\n`;
         preCheck += "Initiating reboot...\n";
 
-        await execSSH("sudo shutdown -r +0", args.node);
+        await execSSH(sh`sudo shutdown -r +0`, args.node);
 
         return {
           content: [{

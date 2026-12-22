@@ -6,6 +6,7 @@ import { SERVICES, servicePort, curlErrorResponse, encodeQueryValue } from "../u
 import { completeJson } from "../utils/json-output.js";
 import { READ_ONLY } from "../utils/annotations.js";
 import { sinceSchema } from "../utils/since-param.js";
+import { sh } from "../utils/shell.js";
 
 const SERVICE = SERVICES.prometheus;
 
@@ -156,7 +157,7 @@ export function register(server: McpServer): void {
           }
           url = `query?query=${encoded}${args.time ? `&time=${encodeQueryValue(args.time)}` : ""}`;
         }
-        const output = await execSSH(`curl -sf 'http://localhost:${port}/api/v1/${url}'`, args.node);
+        const output = await execSSH(sh`curl -sf ${`http://localhost:${port}/api/v1/${url}`}`, args.node);
 
         let text = limitSeries(completeJson(output), args.limit ?? 100);
         if (args.start && args.summarize !== false) text = summarizeMatrix(text);

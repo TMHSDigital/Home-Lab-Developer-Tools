@@ -1,4 +1,5 @@
 import { toJournalSince, toNtfySince } from "../../utils/since-param.js";
+import { sh } from "../../utils/shell.js";
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { backupCommand } from "../backupRun.js";
 import { volumeCommand } from "../volumeBackup.js";
@@ -42,24 +43,24 @@ describe("compose file selection", () => {
   it("uses HOMELAB_COMPOSE_FILES in order when set", () => {
     process.env.HOMELAB_COMPOSE_DIR = "/srv/stack";
     process.env.HOMELAB_COMPOSE_FILES = "docker-compose.yml, override.yml";
-    expect(buildComposeCommand("ps")).toBe(
-      "cd '/srv/stack' || exit 1; docker compose -f docker-compose.yml -f override.yml ps",
+    expect(String(buildComposeCommand(sh`ps`))).toBe(
+      "cd '/srv/stack' || exit 1; set -- -f 'docker-compose.yml' -f 'override.yml'; docker compose \"$@\" ps",
     );
   });
 
   it("rejects unexpected characters in HOMELAB_COMPOSE_FILES", () => {
     process.env.HOMELAB_COMPOSE_FILES = "a.yml;b.yml";
-    expect(() => buildComposeCommand("ps")).toThrow(/Invalid entry/);
+    expect(() => String(buildComposeCommand(sh`ps`))).toThrow(/Invalid entry/);
   });
 
   it("discovers files on the node, keeping the reference order first", () => {
     delete process.env.HOMELAB_COMPOSE_FILES;
-    const cmd = buildComposeCommand("up -d");
-    expect(cmd).toContain(`for f in ${KNOWN_STACK_FILES.join(" ")}; do`);
+    const cmd = String(buildComposeCommand(sh`up -d`));
+    expect(cmd).toContain(`for f in ${KNOWN_STACK_FILES.map((f) => `'${f}'`).join(" ")}; do`);
     expect(cmd).toContain("for f in compose.*.yml;");
     expect(cmd).toContain("docker-compose.yml");
     expect(cmd).toContain("No compose files found");
-    expect(cmd.endsWith("docker compose $files up -d")).toBe(true);
+    expect(cmd.endsWith('docker compose "$@" up -d')).toBe(true);
     expect(() => assertCommandSafe(cmd)).not.toThrow();
   });
 });
@@ -71,33 +72,36 @@ describe("stack subset commands", () => {
   });
 
   it("keeps the full project file list and targets only the stack's services", () => {
-    const cmd = buildStackCommand(["up -d $services"], ["compose.monitoring.yml"]);
-    expect(cmd).toContain(`for f in ${KNOWN_STACK_FILES.join(" ")}; do`);
+    const cmd = String(buildStackCommand([sh`up -d $services`], ["compose.monitoring.yml"]));
+    expect(cmd).toContain(`for f in ${KNOWN_STACK_FILES.map((f) => `'${f}'`).join(" ")}; do`);
     expect(cmd).toContain(
-      "services=$(docker compose -f compose.base.yml -f compose.monitoring.yml config --services)",
+      "services=$(docker compose -f compose.base.yml -f 'compose.monitoring.yml' config --services)",
     );
-    expect(cmd).toContain('grep -vxF "$base"');
+    expect(cmd).toContain('grep -vxF -e "$base"');
     expect(cmd).toContain('if [ -z "$services" ]');
-    expect(cmd.endsWith("docker compose $files up -d $services")).toBe(true);
+    expect(cmd.endsWith('docker compose "$@" up -d $services')).toBe(true);
     expect(cmd).not.toContain("--remove-orphans");
     expect(() => assertCommandSafe(cmd)).not.toThrow();
   });
 
   it("includes base services when compose.base.yml is requested", () => {
-    const cmd = buildStackCommand(["up -d $services"], ["compose.base.yml"]);
-    expect(cmd).toContain("services=$(docker compose -f compose.base.yml config --services)");
+    const cmd = String(buildStackCommand([sh`up -d $services`], ["compose.base.yml"]));
+    expect(cmd).toContain("services=$(docker compose -f 'compose.base.yml' config --services)");
     expect(cmd).not.toContain("grep -vxF");
   });
 
   it("uses HOMELAB_COMPOSE_FILES as the project file list", () => {
     process.env.HOMELAB_COMPOSE_FILES = "compose.base.yml,compose.apps.yml";
-    const cmd = buildStackCommand(["stop $services", "rm -f $services"], ["compose.apps.yml"]);
-    expect(cmd).toContain('files=" -f compose.base.yml -f compose.apps.yml"');
-    expect(cmd).toContain("docker compose $files stop $services && docker compose $files rm -f $services");
+    const cmd = String(buildStackCommand([sh`stop $services`, sh`rm -f $services`], ["compose.apps.yml"]));
+    expect(cmd).toContain("set -- -f 'compose.base.yml' -f 'compose.apps.yml'");
+    expect(cmd).toContain('docker compose "$@" stop $services && docker compose "$@" rm -f $services');
   });
 
   it("rejects stack names with unexpected characters", () => {
-    expect(() => buildStackCommand(["up -d $services"], ["a.yml;b"])).toThrow(/Invalid stack file/);
+    expect(() => buildStackCommand([sh`up -d $services`], ["a.yml;b"])).toThrow(/Invalid stack file/);
+    for (const name of ["../other.yml", "/etc/x.yml", "-f.yml"]) {
+      expect(() => buildStackCommand([sh`up -d $services`], [name])).toThrow(/Invalid stack file/);
+    }
   });
 });
 
@@ -167,7 +171,7 @@ describe("alertList state filters", () => {
 
 describe("aptHistory command", () => {
   it("reads rotated archives oldest-first and the current log last before tail", () => {
-    const cmd = buildAptHistoryCommand(25);
+    const cmd = String(buildAptHistoryCommand(25));
     expect(cmd).toContain("Start-Date");
     expect(cmd).toContain("Purge|Downgrade|Reinstall");
     expect(cmd).toContain('print date " | "');
@@ -204,7 +208,7 @@ describe("path settings (#206)", () => {
   });
 
   it.each([
-    ["HOMELAB_COMPOSE_DIR", () => buildComposeCommand("ps")],
+    ["HOMELAB_COMPOSE_DIR", () => String(buildComposeCommand(sh`ps`))],
     ["HOMELAB_BACKUP_SCRIPT", () => backupCommand()],
   ])("rejects an invalid %s with an error naming it", (key, build) => {
     vi.stubEnv(key, "/opt/home lab/x");
@@ -213,14 +217,14 @@ describe("path settings (#206)", () => {
 
   it("quotes a valid compose directory", () => {
     vi.stubEnv("HOMELAB_COMPOSE_DIR", "/srv/my-stacks");
-    expect(buildComposeCommand("ps").startsWith("cd '/srv/my-stacks' || exit 1;")).toBe(true);
+    expect(String(buildComposeCommand(sh`ps`)).startsWith("cd '/srv/my-stacks' || exit 1;")).toBe(true);
   });
 
   it("resolves a volume's mountpoint and reports a missing volume by name", () => {
-    const cmd = volumeCommand("grafana_data");
-    expect(cmd).toContain("docker volume inspect -f '{{.Mountpoint}}' 'grafana_data'");
+    const cmd = String(volumeCommand("grafana_data"));
+    expect(cmd).toContain("docker volume inspect -f '{{.Mountpoint}}' -- 'grafana_data'");
     expect(cmd).toContain("No such Docker volume");
-    expect(cmd).toContain('backup "$dir" --tag docker-volume --tag \'grafana_data\'');
+    expect(cmd).toContain('backup --tag docker-volume --tag \'grafana_data\' -- "$dir"');
     expect(cmd).not.toContain("/var/lib/docker/volumes");
   });
 });

@@ -73,7 +73,7 @@ describe("integration tests (mocked SSH)", () => {
     });
 
     it("builds a script that passes the command guard and covers every check", async () => {
-      const script = buildHealthCheckScript();
+      const script = String(buildHealthCheckScript());
       expect(() => assertCommandSafe(script)).not.toThrow();
       for (const name of ["Docker", "Docker Compose", "curl", "restic", "certbot", "systemd"]) {
         expect(script).toContain(`'${name}'`);
@@ -99,7 +99,7 @@ describe("integration tests (mocked SSH)", () => {
     });
 
     it("builds a script with every section that passes the command guard", async () => {
-      const script = buildDiagnosticsScript();
+      const script = String(buildDiagnosticsScript());
       expect(() => assertCommandSafe(script)).not.toThrow();
       for (const label of ["OS", "Kernel", "Docker", "Containers", "Memory", "Disk", "Uptime", "Node.js", "Network"]) {
         expect(script).toContain(`echo '=== ${label} ==='`);
@@ -130,7 +130,7 @@ describe("integration tests (mocked SSH)", () => {
 
       expect(result.isError).toBe(true);
       expect(result.content[0].text).toContain("unable to create lock");
-      const cmd = mockExecSSH.mock.calls[0][0] as string;
+      const cmd = String(mockExecSSH.mock.calls[0][0]);
       expect(cmd).toContain("sudo test -x '/opt/backup/backup.sh'");
       expect(cmd).not.toContain("|| echo");
     });

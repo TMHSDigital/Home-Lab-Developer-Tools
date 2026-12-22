@@ -9,7 +9,7 @@ import { READ_ONLY } from "../utils/annotations.js";
 
 const SERVICE = SERVICES.ntfy;
 
-import { TOPIC_LIST_RE } from "../utils/shell.js";
+import { sh, TOPIC_LIST_RE } from "../utils/shell.js";
 
 export { TOPIC_LIST_RE };
 
@@ -57,7 +57,7 @@ export function register(server: McpServer): void {
             ),
           );
         }
-        const cmd = `curl -sf 'http://localhost:${port}/${topicPath}/json?since=${toNtfySince(args.since ?? "1h")}&poll=1'`;
+        const cmd = sh`curl -sf ${`http://localhost:${port}/${topicPath}/json?since=${toNtfySince(args.since ?? "1h")}&poll=1`}`;
         const output = await execSSH(cmd, args.node);
         return { content: [{ type: "text" as const, text: output || "No recent messages found." }] };
       } catch (error) {

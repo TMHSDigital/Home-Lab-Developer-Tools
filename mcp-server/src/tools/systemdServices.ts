@@ -5,7 +5,7 @@ import { errorResponse } from "../utils/response.js";
 import { fanOut, nodeOrAllParam } from "../utils/fan-out.js";
 import { CommandFailedError } from "../utils/errors.js";
 import { READ_ONLY } from "../utils/annotations.js";
-import { shellQuote, UNIT_RE, UNIT_RE_MESSAGE } from "../utils/shell.js";
+import { NOTHING, sh, type ShellCommand, UNIT_RE, UNIT_RE_MESSAGE } from "../utils/shell.js";
 
 const inputSchema = {
   ...nodeOrAllParam,
@@ -27,14 +27,14 @@ const inputSchema = {
 type Args = { unit?: string; type?: "service" | "timer" | "socket" | "mount"; state?: "failed" | "running" | "all" };
 
 /** The systemctl command for one call. Timers use list-timers for NEXT/LAST. */
-export function buildSystemdCommand(args: Args): string {
-  if (args.unit) return `systemctl status ${shellQuote(args.unit)} --no-pager 2>&1`;
-  const state = args.state === "all" ? " --all" : args.state ? ` --state=${args.state}` : "";
+export function buildSystemdCommand(args: Args): ShellCommand {
+  if (args.unit) return sh`systemctl status --no-pager -- ${args.unit} 2>&1`;
+  const state = args.state === "all" ? sh` --all` : args.state ? sh` --state=${args.state}` : NOTHING;
   if (args.type === "timer") {
     // list-timers shows active timers by default; --all adds inactive ones.
-    return `systemctl list-timers${args.state ? state : " --all"} --no-pager 2>&1`;
+    return sh`systemctl list-timers${args.state ? state : sh` --all`} --no-pager 2>&1`;
   }
-  return `systemctl list-units --type=${args.type || "service"}${state} --no-pager 2>&1`;
+  return sh`systemctl list-units --type=${args.type || "service"}${state} --no-pager 2>&1`;
 }
 
 export function register(server: McpServer): void {

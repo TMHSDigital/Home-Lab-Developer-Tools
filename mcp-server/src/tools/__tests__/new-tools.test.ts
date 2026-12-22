@@ -54,7 +54,7 @@ const INSPECT_OUTPUT = [
 
 describe("containerInspect", () => {
   it("builds one quoted command that never reads the environment", () => {
-    const command = buildInspectCommand("my app");
+    const command = String(buildInspectCommand("my app"));
     expect(command).toContain("docker inspect --type container");
     expect(command).toContain("'my app'");
     expect(command).not.toContain("Env");
@@ -91,13 +91,13 @@ describe("containerInspect", () => {
 
 describe("dockerPrune", () => {
   it("builds one command per target with an optional age filter, never volumes", () => {
-    expect(buildPruneCommands(["dangling", "dangling", "networks"])).toEqual([
+    expect(buildPruneCommands(["dangling", "dangling", "networks"]).map(String)).toEqual([
       "docker image prune -f 2>&1",
       "docker network prune -f 2>&1",
     ]);
-    const [images] = buildPruneCommands(["images"], "7d");
+    const [images] = buildPruneCommands(["images"], "7d").map(String);
     expect(images).toBe("docker image prune -a -f --filter 'until=168h' 2>&1");
-    for (const c of buildPruneCommands(["dangling", "images", "containers", "buildCache", "networks"], "2026-11-01")) {
+    for (const c of buildPruneCommands(["dangling", "images", "containers", "buildCache", "networks"], "2026-11-01").map(String)) {
       expect(c).not.toContain("volume");
       expect(() => assertCommandSafe(c)).not.toThrow();
     }
@@ -118,11 +118,11 @@ describe("dockerPrune", () => {
 
 describe("backupForget", () => {
   it("builds the retention policy with quoted filters", () => {
-    expect(buildForgetArgs({ keepDaily: 7, keepWeekly: 4, tag: "my tag", host: "pi" })).toBe(
+    expect(String(buildForgetArgs({ keepDaily: 7, keepWeekly: 4, tag: "my tag", host: "pi" }))).toBe(
       "forget --keep-daily 7 --keep-weekly 4 --tag 'my tag' --host 'pi' --prune 2>&1",
     );
-    expect(buildForgetArgs({ keepLast: 3, prune: false })).toBe("forget --keep-last 3 2>&1");
-    expect(buildForgetArgs({ keepYearly: 1, dryRun: true })).toBe("forget --keep-yearly 1 --dry-run 2>&1");
+    expect(String(buildForgetArgs({ keepLast: 3, prune: false }))).toBe("forget --keep-last 3 2>&1");
+    expect(String(buildForgetArgs({ keepYearly: 1, dryRun: true }))).toBe("forget --keep-yearly 1 --dry-run 2>&1");
   });
 
   it("refuses an empty policy, which would forget every snapshot", () => {
@@ -203,34 +203,35 @@ describe("prometheusQuery range", () => {
   });
 });
 
+import { sh } from "../../utils/shell.js";
 import { buildServiceCommand } from "../../utils/compose.js";
 import { formatPullOutput, pullCommand, withImageChanges } from "../composePull.js";
 import { formatConfig, serviceFindings } from "../composeConfig.js";
 
 describe("compose single services", () => {
   it("checks every name against the project's services before acting", () => {
-    const command = buildServiceCommand(["up -d $services 2>&1"], ["grafana", "grafana", "prometheus"]);
-    expect(command).toContain("known=$(docker compose $files config --services) || exit 1");
-    expect(command).toContain('services="grafana prometheus"');
+    const command = String(buildServiceCommand([sh`up -d $services 2>&1`], ["grafana", "grafana", "prometheus"]));
+    expect(command).toContain('known=$(docker compose "$@" config --services) || exit 1');
+    expect(command).toContain("services='grafana prometheus'");
     expect(command).toContain("Unknown service: $s");
-    expect(command.endsWith("docker compose $files up -d $services 2>&1")).toBe(true);
+    expect(command.endsWith('docker compose "$@" up -d $services 2>&1')).toBe(true);
     expect(() => assertCommandSafe(command)).not.toThrow();
   });
 
   it("rejects unsafe names and an empty list", () => {
-    expect(() => buildServiceCommand(["pull $services"], ["a;reboot"])).toThrow(/Invalid service name/);
-    expect(() => buildServiceCommand(["pull $services"], [])).toThrow();
+    expect(() => buildServiceCommand([sh`pull $services`], ["a;reboot"])).toThrow(/Invalid service name/);
+    expect(() => buildServiceCommand([sh`pull $services`], [])).toThrow();
   });
 
   it("composePull refuses stacks and services together", () => {
     expect(() => pullCommand({ stacks: ["compose.apps.yml"], services: ["grafana"] })).toThrow(/not both/);
-    expect(pullCommand({ services: ["grafana"] })).toContain("pull $services");
+    expect(String(pullCommand({ services: ["grafana"] }))).toContain("pull $services");
   });
 
   it("composeUp recreates only the named service once confirmed", async () => {
     mockExecSSH.mockResolvedValueOnce("Recreated");
     await invoke("composeUp", { services: ["grafana"], confirm: true });
-    expect(cmd()).toContain('services="grafana"');
+    expect(cmd()).toContain("services='grafana'");
     expect(cmd()).toContain("up -d $services");
     expect(cmd()).not.toContain("--remove-orphans");
   });
@@ -244,7 +245,7 @@ describe("compose single services", () => {
 
 describe("composePull image changes", () => {
   it("keeps the pull's exit status and snapshots images around it", () => {
-    const command = withImageChanges("docker compose pull 2>&1");
+    const command = String(withImageChanges(sh`docker compose pull 2>&1`));
     expect(command).toMatch(/^ver\(\) .*before=\$\(docker image ls .*\{ docker compose pull 2>&1; \}; rc=\$\?; after=/);
     expect(command.endsWith("exit $rc")).toBe(true);
     expect(() => assertCommandSafe(command)).not.toThrow();

@@ -4,7 +4,7 @@ import { execSSH, TIMEOUTS } from "../utils/ssh-api.js";
 import { errorResponse } from "../utils/response.js";
 import { nodeParam } from "../utils/node-param.js";
 import { READ_ONLY } from "../utils/annotations.js";
-import { shellQuote } from "../utils/shell.js";
+import { sh, type ShellCommand } from "../utils/shell.js";
 
 const SEVERITY_ORDER = ["CRITICAL", "HIGH", "MEDIUM", "LOW", "UNKNOWN"];
 
@@ -15,14 +15,9 @@ const SEVERITY_TEMPLATE = "{{range .}}{{range .Vulnerabilities}}{{println .Sever
  * Scan every running image and print, per image, `count severity` lines
  * (or the last lines of Trivy's error), instead of a full table per image.
  */
-export function summaryScanCommand(severity: string): string {
-  const trivy = `trivy image --quiet --severity ${severity} --format template --template ${shellQuote(SEVERITY_TEMPLATE)}`;
-  return (
-    `docker ps --format '{{.Image}}' | sort -u | while read -r img; do echo "=== $img ==="; ` +
-    `out=$(${trivy} "$img" 2>&1); rc=$?; ` +
-    `if [ $rc -ne 0 ]; then echo "error:"; printf '%s\\n' "$out" | tail -n 3; ` +
-    `else printf '%s\\n' "$out" | grep -E '^[A-Z]+$' | sort | uniq -c; fi; done`
-  );
+export function summaryScanCommand(severity: string): ShellCommand {
+  const trivy = sh`trivy image --quiet --severity ${severity} --format template --template ${SEVERITY_TEMPLATE}`;
+  return sh`docker ps --format '{{.Image}}' | sort -u | while read -r img; do echo "=== $img ==="; out=$(${trivy} -- "$img" 2>&1); rc=$?; if [ $rc -ne 0 ]; then echo "error:"; printf '%s\\n' "$out" | tail -n 3; else printf '%s\\n' "$out" | grep -E '^[A-Z]+$' | sort | uniq -c; fi; done`;
 }
 
 /** "=== img ===" blocks of "  3 HIGH" lines -> one line per image. */
@@ -81,7 +76,7 @@ export function register(server: McpServer): void {
     async (args) => {
       try {
         const trivyCheck = await execSSH(
-          "command -v trivy >/dev/null 2>&1 && echo 'installed' || echo 'missing'",
+          sh`command -v trivy >/dev/null 2>&1 && echo 'installed' || echo 'missing'`,
           args.node,
         );
 
@@ -102,7 +97,7 @@ export function register(server: McpServer): void {
         // --quiet drops progress bars, which otherwise dominate the output.
         if (args.image) {
           const output = await execSSH(
-            `trivy image --quiet --severity ${severity} --format table ${shellQuote(args.image)} 2>&1`,
+            sh`trivy image --quiet --severity ${severity} --format table -- ${args.image} 2>&1`,
             args.node,
             { timeoutMs: TIMEOUTS.long },
           );

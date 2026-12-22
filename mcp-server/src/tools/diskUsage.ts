@@ -5,11 +5,11 @@ import { errorResponse } from "../utils/response.js";
 import { fanOut, nodeOrAllParam } from "../utils/fan-out.js";
 import { sectionScript } from "../utils/section-script.js";
 import { READ_ONLY } from "../utils/annotations.js";
+import { nodePathSchema, pathWord, sh } from "../utils/shell.js";
 
 const inputSchema = {
   ...nodeOrAllParam,
-  path: z
-    .string()
+  path: nodePathSchema()
     .optional()
     .default("/")
     .describe("Path to check disk usage for (default: /)"),
@@ -36,15 +36,15 @@ export function register(server: McpServer): void {
         try {
           const output = await execSSH(sectionScript([
             // df exits 1 when any mount is unreadable but still lists the rest.
-            ["Filesystem", "df -h"],
+            ["Filesystem", sh`df -h`],
             [
               `Directory Usage (${args.path}, depth ${args.depth})`,
               // -x: stay on one filesystem (skip /proc, overlay and network mounts)
-              `sudo du -x -h --max-depth=${args.depth} ${args.path} 2>/dev/null | sort -rh | head -20`,
+              sh`sudo du -x -h --max-depth=${args.depth} -- ${pathWord(args.path)} 2>/dev/null | sort -rh | head -20`,
             ],
             [
               "Docker Disk Usage",
-              "if command -v docker >/dev/null 2>&1; then docker system df; else echo 'Docker not installed'; fi",
+              sh`if command -v docker >/dev/null 2>&1; then docker system df; else echo 'Docker not installed'; fi`,
             ],
           ]), args.node, { timeoutMs: TIMEOUTS.medium });
 

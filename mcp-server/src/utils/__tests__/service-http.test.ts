@@ -107,7 +107,7 @@ describe("npmGetCommand", () => {
 
   it.skipIf(!hasSh)("passes a password with quotes to curl intact", () => {
     process.env.HOMELAB_NPM_PASSWORD = "it's-a-secret";
-    const script = npmGetCommand("/x", 81).replace(/^resp=\$\(curl /, "resp=$(printf '%s\\n' ");
+    const script = String(npmGetCommand("/x", 81)).replace(/^resp=\$\(curl /, "resp=$(printf '%s\\n' ");
     const r = run(script.split("; token=")[0] + '; printf "%s" "$resp"');
     expect(r.stdout).toContain('"secret":"it\'s-a-secret"');
   });
