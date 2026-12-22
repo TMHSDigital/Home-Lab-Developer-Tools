@@ -7,6 +7,7 @@ import { createRequire } from "node:module";
 import { TOOLS } from "./tool-registry.js";
 import { registerResources } from "./resources.js";
 import { registerPrompts } from "./prompts.js";
+import { redact } from "./utils/secrets.js";
 
 // One version source: release.yml bumps package.json, which ships with the package.
 const { version } = createRequire(import.meta.url)("../package.json") as { version: string };
@@ -27,6 +28,6 @@ async function main(): Promise<void> {
 }
 
 main().catch((error) => {
-  console.error("Fatal error:", error);
+  console.error("Fatal error:", redact(error instanceof Error ? error.stack ?? error.message : String(error)));
   process.exit(1);
 });

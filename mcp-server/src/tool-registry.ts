@@ -1,4 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { errorResponse, type TextResult } from "./utils/response.js";
+import { redact } from "./utils/secrets.js";
 import { register as adguardFilterToggle } from "./tools/adguardFilterToggle.js";
 import { register as adguardFilters } from "./tools/adguardFilters.js";
 import { register as adguardQueryLog } from "./tools/adguardQueryLog.js";
@@ -62,12 +64,7 @@ import { register as ufwStatus } from "./tools/ufwStatus.js";
 import { register as uptimeKumaStatus } from "./tools/uptimeKumaStatus.js";
 import { register as volumeBackup } from "./tools/volumeBackup.js";
 
-/**
- * Every MCP tool, keyed by its file name in src/tools (tool name
- * `homelab_<key>`). index.ts registers these and the tests read the same
- * map; registration.test.ts checks it matches the directory.
- */
-export const TOOLS: Record<string, (server: McpServer) => void> = {
+const REGISTER: Record<string, (server: McpServer) => void> = {
   adguardFilterToggle,
   adguardFilters,
   adguardQueryLog,
@@ -131,3 +128,30 @@ export const TOOLS: Record<string, (server: McpServer) => void> = {
   uptimeKumaStatus,
   volumeBackup,
 };
+
+type Handler = (...args: unknown[]) => Promise<TextResult>;
+
+/** A server whose tools have every result and error passed through redact(). */
+function redacting(server: McpServer): McpServer {
+  const registerTool = (name: string, config: object, handler: Handler) =>
+    (server.registerTool as unknown as (name: string, config: object, handler: Handler) => unknown).call(
+      server,
+      name,
+      config,
+      async (...args) => {
+        const result = await handler(...args).catch(errorResponse);
+        return { ...result, content: result.content.map((item) => ({ ...item, text: redact(item.text) })) };
+      },
+    );
+  return { registerTool } as unknown as McpServer;
+}
+
+/**
+ * Every MCP tool, keyed by its file name in src/tools (tool name
+ * `homelab_<key>`). index.ts registers these and the tests read the same
+ * map; registration.test.ts checks it matches the directory.
+ * Configured credentials are removed from whatever a tool returns.
+ */
+export const TOOLS: Record<string, (server: McpServer) => void> = Object.fromEntries(
+  Object.entries(REGISTER).map(([name, register]) => [name, (server: McpServer) => register(redacting(server))]),
+);

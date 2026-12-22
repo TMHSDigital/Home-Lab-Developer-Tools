@@ -1,4 +1,3 @@
-import { spawnSync } from "node:child_process";
 import { z } from "zod";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -9,13 +8,13 @@ vi.mock("../../utils/ssh-api.js", async (importOriginal) => ({
 
 import { execSSH } from "../../utils/ssh-api.js";
 import { CommandFailedError, DryRunError } from "../../utils/errors.js";
-import { register } from "../speedtestResults.js";
+import { TOOLS } from "../../tool-registry.js";
 
 type Result = { content: { text: string }[]; isError?: boolean };
 type Handler = (args: Record<string, unknown>) => Promise<Result>;
 let handler: Handler;
 let schema: z.ZodObject<z.ZodRawShape>;
-register({
+TOOLS.speedtestResults({
   registerTool: (_name: string, config: { inputSchema: z.ZodRawShape }, callback: Handler) => {
     schema = z.object(config.inputSchema);
     handler = callback;
@@ -42,7 +41,7 @@ describe("speedtestResults", () => {
       expect(url.searchParams.get("sort")).toBe("-created_at");
       expect(url.searchParams.get("page[size]")).toBe(String(count ?? 5));
       expect(command).toContain("-H 'Accept: application/json'");
-      expect(command).toContain("-H 'Authorization: Bearer 1|example-token'");
+      expect(command).not.toContain("example-token");
       return JSON.stringify({ data: results.slice(0, Number(url.searchParams.get("page[size]"))) });
     });
     const result = await invoke(count === undefined ? {} : { count });
@@ -83,8 +82,7 @@ describe("speedtestResults", () => {
     const command = String(built);
     expect(node).toBe("nas");
     expect(command).toContain("http://localhost:9876/api/v1/results?");
-    expect(command).toContain("Authorization: Bearer 2|nas-token");
-    expect(command).not.toContain("1|example-token");
+    expect(built.input?.text).toBe('header = "Authorization: Bearer 2|nas-token"\n');
   });
 
   it("explains the required token before opening an SSH connection", async () => {
@@ -111,31 +109,18 @@ describe("speedtestResults", () => {
     expect(result.content[0].text).toContain(code === 7 ? "Could not connect" : "did not respond in time");
   });
 
-  const hasSh = !spawnSync("sh", ["-c", "true"]).error;
-  it.skipIf(!hasSh)("passes a token with shell metacharacters to curl unchanged", async () => {
-    const token = "it's-$(printf expanded)-a-token";
-    vi.stubEnv("HOMELAB_SPEEDTEST_TOKEN", token);
-    mockExecSSH.mockResolvedValueOnce('{"data":[]}');
-    await invoke();
-    const command = mockExecSSH.mock.calls[0][0];
-    const result = spawnSync("sh", ["-c", `curl() { printf '%s\\n' "$@"; }; ${command}`], { encoding: "utf8" });
-    expect(result.status).toBe(0);
-    expect(result.stdout.split("\n")).toContain(`Authorization: Bearer ${token}`);
-  });
-
   it.each(["1|example-token", "it's-a-token"])("redacts token %j in dry-run and command-failure output", async (token) => {
     vi.stubEnv("HOMELAB_SPEEDTEST_TOKEN", token);
     mockExecSSH.mockImplementationOnce(async (command) => { throw new DryRunError("pi.local", String(command)); });
     const dryRun = await invoke();
     expect(dryRun.isError).toBeUndefined();
     expect(dryRun.content[0].text).toContain("Nothing was run (HOMELAB_DRY_RUN)");
-    expect(dryRun.content[0].text).toContain("Authorization: Bearer ****");
     expect(dryRun.content[0].text).not.toContain(token);
 
     mockExecSSH.mockImplementationOnce(async (command) => { throw new CommandFailedError(String(command), 2, token); });
     const failure = await invoke();
     expect(failure.isError).toBe(true);
-    expect(failure.content[0].text).toContain("Authorization: Bearer ****");
+    expect(failure.content[0].text).toContain("****");
     expect(failure.content[0].text).not.toContain(token);
   });
 });

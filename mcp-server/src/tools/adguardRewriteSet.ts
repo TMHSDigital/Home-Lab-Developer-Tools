@@ -3,8 +3,8 @@ import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { execSSH } from "../utils/ssh-api.js";
 import { nodeParam } from "../utils/node-param.js";
-import { confirmParam, confirmCancelled, maskCredentials } from "../utils/confirm-param.js";
-import { SERVICES, servicePort, adguardAuth, curlErrorResponse } from "../utils/service-http.js";
+import { confirmParam, confirmCancelled } from "../utils/confirm-param.js";
+import { SERVICES, servicePort, adguardAuth, curlErrorResponse, curlRequest } from "../utils/service-http.js";
 import { destructive } from "../utils/annotations.js";
 import { sh } from "../utils/shell.js";
 
@@ -42,9 +42,15 @@ export function register(server: McpServer): void {
       annotations: destructive(false),
     },
     async (args) => {
-      const command = () =>
-        // Ignore curlrc so redirects are not followed and stdout contains only the status.
-        sh`curl -q -sf -o /dev/null -w '%{http_code}' ${adguardAuth(args.node)} -X POST -H 'Content-Type: application/json' -d ${JSON.stringify({ domain: args.domain, answer: args.answer })} ${`http://localhost:${servicePort(SERVICE, args.node)}/control/rewrite/${args.action}`}`;
+      const command = () => {
+        const body = JSON.stringify({ domain: args.domain, answer: args.answer });
+        return curlRequest({
+          auth: adguardAuth(args.node),
+          url: `http://localhost:${servicePort(SERVICE, args.node)}/control/rewrite/${args.action}`,
+          post: { body, note: `body ${body}` },
+          options: sh`-o /dev/null -w '%{http_code}'`,
+        });
+      };
       if (!args.confirm) {
         return confirmCancelled("DNS rewrite", { node: args.node, commands: () => [command()] });
       }
@@ -62,9 +68,7 @@ export function register(server: McpServer): void {
           content: [{ type: "text" as const, text: `DNS rewrite ${args.domain} -> ${args.answer} ${args.action === "add" ? "added" : "deleted"}.` }],
         };
       } catch (error) {
-        const result = curlErrorResponse(error, SERVICE, port);
-        for (const item of result.content) item.text = maskCredentials(item.text);
-        return result;
+        return curlErrorResponse(error, SERVICE, port);
       }
     },
   );

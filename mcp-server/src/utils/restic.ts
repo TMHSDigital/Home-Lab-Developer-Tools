@@ -2,6 +2,7 @@ import { errorResponse } from "./response.js";
 import { CommandFailedError } from "./errors.js";
 import { backupRepo } from "./config.js";
 import { NOTHING, sh, type ShellCommand } from "./shell.js";
+import { urlPassword } from "./secrets.js";
 import { pathSetting } from "./path-setting.js";
 
 const MISSING_REPO = /does not exist|unable to open config file|Is there a repository at the following location/i;
@@ -22,7 +23,14 @@ export function resticCommand(args: ShellCommand, node?: string): ShellCommand {
   const repo = backupRepo(node);
   const envFile = pathSetting(node, "HOMELAB_RESTIC_ENV_FILE", DEFAULT_RESTIC_ENV_FILE);
   const passwordFile = pathSetting(node, "HOMELAB_RESTIC_PASSWORD_FILE");
-  const resticArgs = sh`-r ${repo}${passwordFile ? sh` --password-file ${passwordFile}` : NOTHING} ${args}`;
+  // restic takes a repository only as an argument or from its environment, so
+  // one with a password in its URL goes to the environment, by way of stdin.
+  const hidden = urlPassword(repo) !== undefined;
+  const resticArgs = sh`${hidden ? NOTHING : sh`-r ${repo} `}${passwordFile ? sh`--password-file ${passwordFile} ` : NOTHING}${args}`;
+  if (hidden) {
+    return sh`sudo sh -c 'if [ -f "$0" ]; then set -a; . "$0"; set +a; fi; IFS= read -r RESTIC_REPOSITORY; export RESTIC_REPOSITORY; unset RESTIC_REPOSITORY_FILE; exec restic "$@"' ${envFile || "/dev/null"} ${resticArgs}`
+      .withInput(`${repo}\n`, "repository URL with credentials, not shown");
+  }
   if (!envFile) return sh`sudo restic ${resticArgs}`;
   // The env file path is passed as $0 so restic's arguments need no re-quoting.
   return sh`sudo sh -c 'if [ -f "$0" ]; then set -a; . "$0"; set +a; fi; exec restic "$@"' ${envFile} ${resticArgs}`;

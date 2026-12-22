@@ -6,7 +6,7 @@
 import { execSSH, nodeSetting } from "./ssh-api.js";
 import { errorResponse } from "./response.js";
 import { CommandFailedError } from "./errors.js";
-import { sh, type ShellCommand } from "./shell.js";
+import { NOTHING, sh, type ShellCommand } from "./shell.js";
 
 /**
  * Percent-encode a URL query value, including ! ' ( ) * which
@@ -77,30 +77,71 @@ export function servicePort(service: ServiceDef, node?: string): number {
   if (raw === undefined) return service.defaultPort;
   const port = Number(raw);
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
-    throw new Error(`${service.portEnv} must be a port number between 1 and 65535 (got "${raw}").`);
+    throw new Error(`${service.portEnv} must be a port number between 1 and 65535.`);
   }
   return port;
 }
 
-/** Basic-auth flag for AdGuard Home. */
-export function adguardAuth(node?: string): ShellCommand {
-  const user = setting(node, "HOMELAB_ADGUARD_USER", "admin");
-  const password = setting(node, "HOMELAB_ADGUARD_PASSWORD", "admin");
-  return sh`-u ${`${user}:${password}`}`;
+/** A curl config line; the value is quoted the way curl's config parser reads it. */
+function configLine(option: "user" | "header", value: string): string {
+  const escapes: Record<string, string> = { "\n": "\\n", "\r": "\\r", "\t": "\\t", "\v": "\\v" };
+  if (value.includes("\0")) throw new Error("A credential cannot contain NUL characters.");
+  return `${option} = "${value.replace(/[\\"]/g, "\\$&").replace(/[\n\r\t\v]/g, (c) => escapes[c])}"`;
 }
 
-/** Bearer token (preferred) or basic-auth flag for Grafana. */
-export function grafanaAuth(node?: string): ShellCommand {
+/** Basic auth for AdGuard Home, as a curl config line. */
+export function adguardAuth(node?: string): string {
+  const user = setting(node, "HOMELAB_ADGUARD_USER", "admin");
+  const password = setting(node, "HOMELAB_ADGUARD_PASSWORD", "admin");
+  return configLine("user", `${user}:${password}`);
+}
+
+/** Bearer auth, as a curl config line. */
+export function bearerAuth(token: string): string {
+  // One header line; a line break in the setting is a paste accident.
+  return configLine("header", `Authorization: Bearer ${token.trim()}`);
+}
+
+/** Bearer token (preferred) or basic auth for Grafana, as a curl config line. */
+export function grafanaAuth(node?: string): string {
   const token = setting(node, "HOMELAB_GRAFANA_TOKEN");
-  if (token) {
-    return sh`-H ${`Authorization: Bearer ${token}`}`;
-  }
+  if (token) return bearerAuth(token);
   const user = setting(node, "HOMELAB_GRAFANA_USER", "admin");
-  const password = setting(node, "HOMELAB_GRAFANA_PASSWORD");
-  if (password) {
-    return sh`-u ${`${user}:${password}`}`;
+  const password = setting(node, "HOMELAB_GRAFANA_PASSWORD", "admin");
+  return configLine("user", `${user}:${password}`);
+}
+
+export interface CurlRequest {
+  url: string;
+  /** Config line from adguardAuth, grafanaAuth or bearerAuth. */
+  auth?: string;
+  /** JSON body for a POST; `note` describes it in previews and dry runs. */
+  post?: { body: string; note: string };
+  /** Further options, for example a header. */
+  options?: ShellCommand;
+}
+
+const CREDENTIALS_NOTE = "credentials, not shown";
+
+/**
+ * A curl call on the node. Credentials and bodies travel on standard input,
+ * never as arguments, because arguments are visible to every user of the
+ * node in its process list. -q ignores a curlrc on the node, which could
+ * follow redirects with the credentials or print them.
+ */
+export function curlRequest({ url, auth, post, options = NOTHING }: CurlRequest): ShellCommand {
+  if (!post) {
+    if (!auth) return sh`curl -q -sf ${options} ${url}`;
+    return sh`curl -q -sf -K - ${options} ${url}`.withInput(`${auth}\n`, CREDENTIALS_NOTE);
   }
-  return sh`-u 'admin:admin'`;
+  const send = sh`-X POST -H 'Content-Type: application/json' --data-binary @- ${options} ${url}`;
+  if (!auth) return sh`curl -q -sf ${send}`.withInput(post.body, post.note);
+  // The first input line is the config; read leaves the body for curl. The
+  // shell's own printf hands the config over on descriptor 3.
+  return sh`IFS= read -r auth; { printf '%s\n' "$auth" | curl -q -sf -K /dev/fd/3 ${send} 3<&0 0<&4; } 4<&0`.withInput(
+    `${auth}\n${post.body}`,
+    `${CREDENTIALS_NOTE}; ${post.note}`,
+  );
 }
 
 /** Exit status of the NPM script when the login response has no token. */
@@ -109,14 +150,22 @@ export const NPM_NO_TOKEN_EXIT = 65;
 /**
  * Remote script that logs in to Nginx Proxy Manager and GETs `path` with
  * the token in the same SSH session, so each NPM call is one round trip.
- * curl failures keep their exit status (7, 22, 28) for curlErrorResponse.
+ * The login and the token both reach curl on standard input. curl failures
+ * keep their exit status (7, 22, 28) for curlErrorResponse.
  */
 export function npmGetCommand(path: string, port: number, node?: string): ShellCommand {
-  const email = setting(node, "HOMELAB_NPM_EMAIL", "admin@example.com");
-  const password = setting(node, "HOMELAB_NPM_PASSWORD", "changeme");
-  const payload = JSON.stringify({ identity: email, secret: password });
   const base = `http://localhost:${port}/api`;
-  return sh`resp=$(curl -sf -X POST -H 'Content-Type: application/json' -d ${payload} ${`${base}/tokens`}) || exit $?; token=$(printf '%s' "$resp" | sed -n 's/.*"token" *: *"\\([^"]*\\)".*/\\1/p'); if [ -z "$token" ]; then echo 'Nginx Proxy Manager login returned no token. Check HOMELAB_NPM_EMAIL and HOMELAB_NPM_PASSWORD.' >&2; exit ${NPM_NO_TOKEN_EXIT}; fi; curl -sf -H "Authorization: Bearer $token" ${`${base}${path}`}`;
+  const login = curlRequest({
+    url: `${base}/tokens`,
+    post: {
+      body: JSON.stringify({
+        identity: setting(node, "HOMELAB_NPM_EMAIL", "admin@example.com"),
+        secret: setting(node, "HOMELAB_NPM_PASSWORD", "changeme"),
+      }),
+      note: CREDENTIALS_NOTE,
+    },
+  });
+  return sh`resp=$(${login}) || exit $?; token=$(printf '%s' "$resp" | sed -n 's,.*"token" *: *"\\([A-Za-z0-9._~+/=-]*\\)".*,\\1,p'); if [ -z "$token" ]; then echo 'Nginx Proxy Manager login returned no token. Check HOMELAB_NPM_EMAIL and HOMELAB_NPM_PASSWORD.' >&2; exit ${NPM_NO_TOKEN_EXIT}; fi; printf 'header = "Authorization: Bearer %s"\\n' "$token" | curl -q -sf -K - ${`${base}${path}`}`;
 }
 
 /** Log in to Nginx Proxy Manager and GET an API path in one SSH round trip. */

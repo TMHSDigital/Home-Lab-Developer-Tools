@@ -2,10 +2,8 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { execSSH } from "../utils/ssh-api.js";
 import { nodeParam } from "../utils/node-param.js";
 import { completeJson } from "../utils/json-output.js";
-import { maskCredentials } from "../utils/confirm-param.js";
-import { SERVICES, servicePort, adguardAuth, curlErrorResponse } from "../utils/service-http.js";
+import { SERVICES, servicePort, adguardAuth, curlErrorResponse, curlRequest } from "../utils/service-http.js";
 import { READ_ONLY } from "../utils/annotations.js";
-import { sh } from "../utils/shell.js";
 
 const SERVICE = SERVICES.adguard;
 
@@ -22,7 +20,7 @@ export function register(server: McpServer): void {
       try {
         port = servicePort(SERVICE, args.node);
         const output = completeJson(await execSSH(
-          sh`curl -sf ${adguardAuth(args.node)} ${`http://localhost:${port}/control/rewrite/list`}`,
+          curlRequest({ auth: adguardAuth(args.node), url: `http://localhost:${port}/control/rewrite/list` }),
           args.node,
         ));
         const entries: unknown = JSON.parse(output);
@@ -33,9 +31,7 @@ export function register(server: McpServer): void {
         }
         return { content: [{ type: "text" as const, text: output }] };
       } catch (error) {
-        const result = curlErrorResponse(error, SERVICE, port);
-        for (const item of result.content) item.text = maskCredentials(item.text);
-        return result;
+        return curlErrorResponse(error, SERVICE, port);
       }
     },
   );

@@ -3,6 +3,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
+import { capture } from "./helpers/capture.js";
 import { TOOLS } from "../../tool-registry.js";
 import { buildManifest } from "../../manifest.js";
 
@@ -80,7 +81,7 @@ describe("tool registration", () => {
   it("lists every tool in the registry that index.ts registers", () => {
     expect(Object.keys(TOOLS).sort()).toEqual(registered.map((r) => r.file).sort());
     for (const r of registered) {
-      expect(TOOLS[r.file], r.file).toBe(modules[`../${r.file}.ts`].register);
+      expect(capture(TOOLS[r.file] as (server: never) => void).name, r.file).toBe(r.name);
     }
     const index = readFileSync(join(toolsDir, "../index.ts"), "utf8");
     expect(index).toContain("for (const register of Object.values(TOOLS)) register(server);");

@@ -3,7 +3,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { execSSH } from "../utils/ssh-api.js";
 import { nodeParam } from "../utils/node-param.js";
 import { completeJson } from "../utils/json-output.js";
-import { SERVICES, servicePort, setting, curlErrorResponse } from "../utils/service-http.js";
+import { SERVICES, servicePort, setting, bearerAuth, curlRequest, curlErrorResponse } from "../utils/service-http.js";
 import { READ_ONLY } from "../utils/annotations.js";
 import { sh } from "../utils/shell.js";
 
@@ -32,15 +32,18 @@ export function register(server: McpServer): void {
     },
     async (args) => {
       let port = SERVICE.defaultPort;
-      let token: string | undefined;
       try {
         port = servicePort(SERVICE, args.node);
-        token = setting(args.node, "HOMELAB_SPEEDTEST_TOKEN");
+        const token = setting(args.node, "HOMELAB_SPEEDTEST_TOKEN");
         if (!token) {
           throw new Error("Set HOMELAB_SPEEDTEST_TOKEN to a Speedtest Tracker API token with the results:read permission.");
         }
         const output = completeJson(await execSSH(
-          sh`curl -sf -H ${`Authorization: Bearer ${token}`} -H 'Accept: application/json' ${`http://localhost:${port}/api/v1/results?page%5Bsize%5D=${args.count}&sort=-created_at`}`,
+          curlRequest({
+            auth: bearerAuth(token),
+            url: `http://localhost:${port}/api/v1/results?page%5Bsize%5D=${args.count}&sort=-created_at`,
+            options: sh`-H 'Accept: application/json'`,
+          }),
           args.node,
         ));
 
@@ -56,15 +59,7 @@ export function register(server: McpServer): void {
 
         return { content: [{ type: "text" as const, text: output }] };
       } catch (error) {
-        const result = curlErrorResponse(error, SERVICE, port);
-        if (token) {
-          // SSH errors and dry runs include the command; keep this credential out of tool output.
-          const quotedToken = String(sh`${token}`).slice(1, -1);
-          for (const item of result.content) {
-            item.text = item.text.replaceAll(quotedToken, "****").replaceAll(token, "****");
-          }
-        }
-        return result;
+        return curlErrorResponse(error, SERVICE, port);
       }
     },
   );

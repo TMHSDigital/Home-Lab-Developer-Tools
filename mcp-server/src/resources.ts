@@ -1,5 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { listNodes } from "./utils/ssh-api.js";
+import { redact } from "./utils/secrets.js";
 
 export const NODES_URI = "homelab://nodes";
 
@@ -23,7 +24,7 @@ export function registerResources(server: McpServer): void {
       } catch (error) {
         text = JSON.stringify({ error: error instanceof Error ? error.message : String(error) }, null, 2);
       }
-      return { contents: [{ uri: uri.href, mimeType: "application/json", text }] };
+      return { contents: [{ uri: uri.href, mimeType: "application/json", text: redact(text) }] };
     },
   );
 }

@@ -124,8 +124,8 @@ describe("alert silences", () => {
       comment: "maintenance",
       confirm: true,
     });
-    expect(cmd()).toContain("curl -sf -X POST -H 'Content-Type: application/json' -d '{");
-    expect(cmd()).toContain(String.raw`it'\''s`);
+    expect(cmd()).toContain("curl -q -sf -X POST -H 'Content-Type: application/json' --data-binary @-");
+    expect(JSON.parse(input()).matchers[0].value).toBe("it's");
     expect(cmd()).toContain("'http://localhost:9093/api/v2/silences'");
     expect(result.content[0].text).toContain("Silence 8e6c1b9a-6d1f-4c1e-9a43-0f5d2b7a9c10 created for 2h");
   });
@@ -562,6 +562,9 @@ describe("prometheusQuery", () => {
   });
 });
 
+/** What a command receives on standard input. */
+const input = (call = 0) => (mockExecSSH.mock.calls[call][2] as { stdin: string }).stdin;
+
 describe("adguardQueryLog", () => {
   it("applies the default count and the real node registry's port and credentials", async () => {
     process.env.HOMELAB_ADGUARD_PORT = "3000";
@@ -570,7 +573,11 @@ describe("adguardQueryLog", () => {
     });
     mockExecSSH.mockResolvedValueOnce('{"data":[]}');
     const result = await invoke("adguardQueryLog", { node: "nas" });
-    expect(mockExecSSH).toHaveBeenCalledWith("curl -sf -u 'dns:test-password' 'http://localhost:3001/control/querylog?limit=25'", "nas");
+    expect(mockExecSSH).toHaveBeenCalledWith(
+      "curl -q -sf -K -  'http://localhost:3001/control/querylog?limit=25'",
+      "nas",
+      { stdin: 'user = "dns:test-password"\n' },
+    );
     expect(result.content[0].text).toBe("No matching queries.");
   });
   it("prints one compact line per query, or the raw JSON on request", async () => {
@@ -613,7 +620,7 @@ describe("grafanaSnapshot", () => {
     process.env.HOMELAB_GRAFANA_TOKEN = "test-token";
     mockExecSSH.mockResolvedValueOnce("{}");
     await handlerOf(grafanaSnapshot)({ dashboard: "abc123" });
-    expect(cmd()).toContain("Authorization: Bearer test-token");
+    expect(input()).toBe('header = "Authorization: Bearer test-token"\n');
     expect(cmd()).toContain("/api/dashboards/uid/abc123");
   });
 
@@ -628,7 +635,7 @@ describe("grafanaSnapshot", () => {
 describe("grafanaImport", () => {
   const args = { dashboardJson: '{"title":"Pi"}', confirm: true };
   const success = JSON.stringify({ status: "success", uid: "pi", url: "/d/pi/pi" });
-  const payload = () => JSON.parse((mockExecSSH.mock.calls[0][2] as { stdin: string }).stdin);
+  const payload = () => JSON.parse(input().split("\n")[1]);
 
   it("imports a raw dashboard via stdin and returns its UID and URL", async () => {
     const dashboard = { title: "台北's Pi", panels: [{ description: "private-json; $(touch /tmp/never)" }] };
@@ -665,7 +672,7 @@ describe("grafanaImport", () => {
     } } });
     mockExecSSH.mockResolvedValueOnce(success);
     await handlerOf(grafanaImport)({ ...args, node: "nas" });
-    expect(cmd()).toContain("Authorization: Bearer node-token");
+    expect(input()).toMatch(/^header = "Authorization: Bearer node-token"\n\{/);
     expect(cmd()).toContain("localhost:3300/");
     expect(mockExecSSH.mock.calls[0][1]).toBe("nas");
   });
@@ -703,13 +710,12 @@ describe("grafanaImport", () => {
     expect(result.content[0].text).toMatch(/HOMELAB_GRAFANA_TOKEN.*destination folder.*overwrite=true/);
   });
 
-  it("masks the auth flag even when an error includes the command", async () => {
+  it("keeps the token out of errors that include the command", async () => {
     vi.stubEnv("HOMELAB_GRAFANA_TOKEN", "secret' token-tail");
     mockExecSSH.mockImplementationOnce(async (command) => { throw new Error(String(command)); });
     const result = await handlerOf(grafanaImport)(args);
     expect(result.isError).toBe(true);
     expect(result.content[0].text).not.toMatch(/secret|token-tail/);
-    expect(result.content[0].text).toContain("Bearer ****");
   });
 });
 
@@ -796,7 +802,7 @@ describe("npmProxyHosts", () => {
     expect(result.content[0].text).toBe('[{"id":1}]');
     expect(mockExecSSH).toHaveBeenCalledTimes(1);
     expect(cmd()).toContain("'http://localhost:81/api/tokens'");
-    expect(cmd()).toContain(`curl -sf -H "Authorization: Bearer $token" 'http://localhost:81/api/nginx/proxy-hosts'`);
+    expect(cmd()).toContain(`"$token" | curl -q -sf -K - 'http://localhost:81/api/nginx/proxy-hosts'`);
   });
 
   it("reports a login response without a token", async () => {
@@ -818,9 +824,8 @@ describe("npmCerts and certList", () => {
     mockExecSSH.mockResolvedValueOnce("[]");
     const result = await invoke(tool, { node: "nas" });
     const command = cmd(tool === "certList" ? 1 : 0);
-    expect(command).toContain('"identity":"admin@example.com","secret":"test-password"');
+    expect(input(tool === "certList" ? 1 : 0)).toBe('{"identity":"admin@example.com","secret":"test-password"}');
     expect(command).toContain("http://localhost:8181/api/tokens");
-    expect(command).toContain('-H "Authorization: Bearer $token"');
     expect(command).toContain("http://localhost:8181/api/nginx/certificates");
     expect(result.content[0].text).toContain("[]");
   });
@@ -1084,14 +1089,14 @@ describe("adguardFilterToggle", () => {
     expect(result.content[0].text).toContain('Filter "Ads" (https://lists.example/ads.txt) disabled.');
     expect(cmd(0)).toContain("/control/filtering/status");
     expect(cmd(1)).toContain("/control/filtering/set_url");
-    expect(cmd(1)).toContain('"enabled":false');
-    expect(cmd(1)).toContain('"whitelist":false');
+    expect(input(1)).toContain('"enabled":false');
+    expect(input(1)).toContain('"whitelist":false');
   });
 
   it("handles allowlist filters", async () => {
     mockExecSSH.mockResolvedValueOnce(status).mockResolvedValueOnce("OK");
     await handlerOf(adguardFilterToggle)({ url: "https://lists.example/allow.txt", enabled: false, confirm: true });
-    expect(cmd(1)).toContain('"whitelist":true');
+    expect(input(1)).toContain('"whitelist":true');
   });
 
   it("does nothing when the filter is already in the requested state", async () => {
@@ -1183,7 +1188,7 @@ describe("AdGuard DNS rewrites", () => {
       const result = await rawHandlerOf(adguardRewriteSet)({ action, domain: "service.home.lab", answer: "192.0.2.1", confirm });
       expect(result.content[0].text).toContain("Preview (nothing was run)");
       expect(result.content[0].text).toContain(`/control/rewrite/${action}`);
-      expect(result.content[0].text).toContain("-u '****'");
+      expect(result.content[0].text).toContain("(input: credentials, not shown; body {");
       expect(result.content[0].text).not.toContain("s-a-secret");
     }
     expect(mockExecSSH).not.toHaveBeenCalled();
@@ -1209,9 +1214,10 @@ describe("AdGuard DNS rewrites", () => {
   it.each([["add", "200"], ["delete", "204"]])("posts only the exact domain/answer pair for %s", async (action, status) => {
     mockExecSSH.mockResolvedValueOnce(status);
     const result = await handlerOf(adguardRewriteSet)({ action, domain: "*.home.lab", answer: "2001:db8::1", confirm: true });
-    expect(cmd()).toContain("curl -q -sf -o /dev/null -w '%{http_code}'");
+    expect(cmd()).toContain("-o /dev/null -w '%{http_code}'");
     expect(cmd()).toContain("-X POST -H 'Content-Type: application/json'");
-    expect(cmd()).toContain(`-d '{"domain":"*.home.lab","answer":"2001:db8::1"}'`);
+    expect(cmd()).toContain("curl -q -sf ");
+    expect(input().split("\n")[1]).toBe('{"domain":"*.home.lab","answer":"2001:db8::1"}');
     expect(cmd()).toContain(`/control/rewrite/${action}'`);
     expect(mockExecSSH).toHaveBeenCalledTimes(1);
     expect(result.isError).toBeUndefined();
@@ -1242,10 +1248,10 @@ describe("AdGuard DNS rewrites", () => {
     mockExecSSH.mockResolvedValueOnce("[]").mockResolvedValueOnce("200");
     await handlerOf(adguardRewrites)({ node: "nas" });
     await handlerOf(adguardRewriteSet)({ node: "nas", action: "delete", domain: "service.home.lab", answer: "192.0.2.1", confirm: true });
-    for (const [command, node] of mockExecSSH.mock.calls) {
+    for (const [command, node, options] of mockExecSSH.mock.calls) {
       expect(node).toBe("nas");
       expect(command).toContain("http://localhost:8081/control/rewrite/");
-      expect(command).toContain("-u 'dns:node-password'");
+      expect((options as { stdin: string }).stdin).toMatch(/^user = "dns:node-password"\n/);
     }
   });
 
@@ -1262,7 +1268,8 @@ describe("HTTP service handlers", () => {
   it("adguardFilters returns the authenticated filter list", async () => {
     mockExecSSH.mockResolvedValueOnce('{"filters":[]}');
     const result = await invoke("adguardFilters");
-    expect(cmd()).toBe("curl -sf -u 'admin:admin' 'http://localhost:3000/control/filtering/status'");
+    expect(cmd()).toBe("curl -q -sf -K -  'http://localhost:3000/control/filtering/status'");
+    expect(input()).toBe('user = "admin:admin"\n');
     expect(result.content[0].text).toBe('{"filters":[]}');
   });
 

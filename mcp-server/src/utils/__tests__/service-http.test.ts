@@ -1,6 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { spawnSync } from "node:child_process";
-import { SERVICES, servicePort, curlErrorResponse, setting, npmGetCommand, adguardAuth, grafanaAuth } from "../service-http.js";
+import { SERVICES, servicePort, curlErrorResponse, setting } from "../service-http.js";
 import { CommandFailedError } from "../errors.js";
 
 const KEYS = ["HOMELAB_NPM_PORT", "HOMELAB_NODES", "HOMELAB_ADGUARD_USER", "HOMELAB_NPM_PASSWORD"];
@@ -8,21 +7,6 @@ const KEYS = ["HOMELAB_NPM_PORT", "HOMELAB_NODES", "HOMELAB_ADGUARD_USER", "HOME
 afterEach(() => {
   vi.unstubAllEnvs();
   for (const k of KEYS) delete process.env[k];
-});
-
-describe("grafanaAuth", () => {
-  const hasSh = !spawnSync("sh", ["-c", "true"]).error;
-  it.skipIf(!hasSh).each(["token", "password"])("quotes a %s with shell metacharacters intact", (kind) => {
-    const secret = "secret'$(printf INJECTED); tail";
-    vi.stubEnv("HOMELAB_GRAFANA_TOKEN", kind === "token" ? secret : "");
-    vi.stubEnv("HOMELAB_GRAFANA_USER", "pi'user");
-    vi.stubEnv("HOMELAB_GRAFANA_PASSWORD", secret);
-    const result = spawnSync("sh", ["-c", `printf '%s\\n' ${grafanaAuth()}`], { encoding: "utf8" });
-    expect(result.status).toBe(0);
-    expect(result.stdout.trim().split("\n")).toEqual(kind === "token"
-      ? ["-H", `Authorization: Bearer ${secret}`]
-      : ["-u", `pi'user:${secret}`]);
-  });
 });
 
 describe("servicePort", () => {
@@ -87,54 +71,5 @@ describe("curlErrorResponse", () => {
   it("passes other errors through", () => {
     const r = curlErrorResponse(new Error("boom"), SERVICES.ntfy, 8080);
     expect(text(r)).toBe("boom");
-  });
-});
-
-describe("npmGetCommand", () => {
-  const run = (script: string) => spawnSync("sh", ["-c", script], { encoding: "utf8" });
-  const hasSh = !run("true").error;
-  // Stub curl: the login returns a token; any other call prints its arguments.
-  const stub = (login: string) =>
-    `curl() { case "$*" in *"/api/tokens"*) printf '%s' '${login}';; *) printf '%s\\n' "$@";; esac; }; `;
-
-  it.skipIf(!hasSh)("logs in and reuses the token in the same script", () => {
-    process.env.HOMELAB_NPM_PASSWORD = "it's-a-secret";
-    const r = run(stub('{"token":"eyJ.abc.def","expires":"2026-12-01"}') + npmGetCommand("/nginx/proxy-hosts", 81));
-    expect(r.status).toBe(0);
-    expect(r.stdout).toContain("Authorization: Bearer eyJ.abc.def");
-    expect(r.stdout).toContain("http://localhost:81/api/nginx/proxy-hosts");
-  });
-
-  it.skipIf(!hasSh)("passes a password with quotes to curl intact", () => {
-    process.env.HOMELAB_NPM_PASSWORD = "it's-a-secret";
-    const script = String(npmGetCommand("/x", 81)).replace(/^resp=\$\(curl /, "resp=$(printf '%s\\n' ");
-    const r = run(script.split("; token=")[0] + '; printf "%s" "$resp"');
-    expect(r.stdout).toContain('"secret":"it\'s-a-secret"');
-  });
-
-  it.skipIf(!hasSh)("fails with exit 65 and a clear message when the login has no token", () => {
-    const r = run(stub("<html>login</html>") + npmGetCommand("/nginx/certificates", 81));
-    expect(r.status).toBe(65);
-    expect(r.stderr).toContain("login returned no token");
-  });
-});
-
-describe("adguardAuth", () => {
-  it.skipIf(!!spawnSync("sh", ["-c", "true"]).error)("passes quoted credentials as one literal curl argument", () => {
-    const savedUser = process.env.HOMELAB_ADGUARD_USER;
-    const savedPassword = process.env.HOMELAB_ADGUARD_PASSWORD;
-    process.env.HOMELAB_ADGUARD_USER = "dns";
-    process.env.HOMELAB_ADGUARD_PASSWORD = "it's-$(printf expanded)-a-secret";
-    try {
-      const script = `curl() { printf '%s\\n' "$@"; }; curl ${adguardAuth()}`;
-      const result = spawnSync("sh", ["-c", script], { encoding: "utf8" });
-      expect(result.status).toBe(0);
-      expect(result.stdout.trim().split("\n")).toEqual(["-u", "dns:it's-$(printf expanded)-a-secret"]);
-    } finally {
-      if (savedUser === undefined) delete process.env.HOMELAB_ADGUARD_USER;
-      else process.env.HOMELAB_ADGUARD_USER = savedUser;
-      if (savedPassword === undefined) delete process.env.HOMELAB_ADGUARD_PASSWORD;
-      else process.env.HOMELAB_ADGUARD_PASSWORD = savedPassword;
-    }
   });
 });

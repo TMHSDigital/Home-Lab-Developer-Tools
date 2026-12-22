@@ -79,7 +79,7 @@ describe("confirm gate", () => {
     try {
       const handler = await load("adguardFilterToggle");
       const text = (await handler({ url: "https://l.example/a.txt", enabled: false, confirm: false })).content[0].text;
-      expect(text).toContain("curl -sf -u '****'");
+      expect(text).toContain("(input: credentials, not shown");
       expect(text).not.toContain(password);
       expect(text).not.toContain("s-a-secret");
     } finally {

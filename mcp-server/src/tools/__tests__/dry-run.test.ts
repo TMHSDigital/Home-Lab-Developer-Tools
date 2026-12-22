@@ -40,7 +40,7 @@ describe("dry-run mode", () => {
     try {
       const result = await handlerOf(register)({ action: "delete", domain: "service.home.lab", answer: "192.0.2.1", confirm: true });
       expect(result.isError).toBeUndefined();
-      expect(result.content[0].text).toContain("-u '****'");
+      expect(result.content[0].text).toContain("(input: credentials, not shown");
       expect(result.content[0].text).not.toContain("s-a-secret");
       expect(result.content[0].text).toContain("Nothing was run (HOMELAB_DRY_RUN)");
       expect(result.content[0].text).not.toContain(" deleted.");

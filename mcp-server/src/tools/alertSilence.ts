@@ -3,7 +3,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { execSSH } from "../utils/ssh-api.js";
 import { nodeParam } from "../utils/node-param.js";
 import { confirmParam, confirmCancelled } from "../utils/confirm-param.js";
-import { SERVICES, servicePort, curlErrorResponse } from "../utils/service-http.js";
+import { SERVICES, servicePort, curlErrorResponse, curlRequest } from "../utils/service-http.js";
 import { sh, type ShellCommand } from "../utils/shell.js";
 import { destructive } from "../utils/annotations.js";
 
@@ -90,7 +90,8 @@ export function silenceCommand(args: Args, now: Date): ShellCommand {
     if (!args.id) throw new Error("action=expire needs the silence id (see homelab_alertSilences).");
     return sh`curl -sf -X DELETE ${`${base}/silence/${args.id}`}`;
   }
-  return sh`curl -sf -X POST -H 'Content-Type: application/json' -d ${buildSilenceBody(args, now)} ${`${base}/silences`}`;
+  const body = buildSilenceBody(args, now);
+  return curlRequest({ url: `${base}/silences`, post: { body, note: `body ${body}` } });
 }
 
 export function register(server: McpServer): void {

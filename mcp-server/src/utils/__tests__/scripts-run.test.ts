@@ -30,6 +30,7 @@ function stub(name: string, body: string): void {
 function run(script: ShellCommand): { stdout: string; stderr: string; status: number | null } {
   const r = spawnSync("sh", ["-c", String(script)], {
     encoding: "utf8",
+    input: script.input?.text ?? "",
     env: { ...process.env, PATH: `${bin}${delimiter}${process.env.PATH}` },
   });
   return { stdout: r.stdout, stderr: r.stderr, status: r.status };
@@ -61,7 +62,7 @@ beforeAll(() => {
     ].join("\n"),
   );
   stub("sudo", 'exec "$@"');
-  stub("restic", 'echo "PW=$RESTIC_PASSWORD"; for a in "$@"; do echo "[$a]"; done');
+  stub("restic", 'echo "PW=$RESTIC_PASSWORD"; [ -z "$RESTIC_REPOSITORY" ] || echo "REPO=$RESTIC_REPOSITORY"; for a in "$@"; do echo "[$a]"; done');
 });
 
 afterAll(() => {
@@ -146,6 +147,16 @@ describe.skipIf(!hasSh)("resticCommand under sh", { timeout: 30_000 }, () => {
     const r = run(resticCommand(sh`snapshots --json`));
     expect(r.status).toBe(0);
     expect(r.stdout.trim().split("\n")).toEqual(["PW=s3cret", "[-r]", "[/srv/it's repo]", "[snapshots]", "[--json]"]);
+  });
+
+  it("passes a repository URL with a password through the environment, not as an argument", () => {
+    const repo = "rest:https://pi:it's%2Fsecret@backup.example/x";
+    process.env.HOMELAB_BACKUP_REPO = repo;
+    for (const envFile of [shPath(join(root, "absent")), "none"]) {
+      process.env.HOMELAB_RESTIC_ENV_FILE = envFile;
+      const r = run(resticCommand(sh`snapshots --json`));
+      expect(r.stdout.trim().split("\n")).toEqual(["PW=", `REPO=${repo}`, "[snapshots]", "[--json]"]);
+    }
   });
 
   it("runs restic directly when the env file is missing", () => {

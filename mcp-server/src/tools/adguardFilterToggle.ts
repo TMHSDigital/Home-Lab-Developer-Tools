@@ -4,9 +4,8 @@ import { execSSH } from "../utils/ssh-api.js";
 import { errorResponse } from "../utils/response.js";
 import { nodeParam } from "../utils/node-param.js";
 import { confirmParam, confirmCancelled } from "../utils/confirm-param.js";
-import { SERVICES, servicePort, adguardAuth, curlErrorResponse } from "../utils/service-http.js";
+import { SERVICES, servicePort, adguardAuth, curlErrorResponse, curlRequest } from "../utils/service-http.js";
 import { destructive } from "../utils/annotations.js";
-import { sh } from "../utils/shell.js";
 
 const SERVICE = SERVICES.adguard;
 
@@ -66,7 +65,10 @@ export function register(server: McpServer): void {
         return confirmCancelled("Filter toggle", {
           node: args.node,
           commands: () => [
-            sh`curl -sf ${adguardAuth(args.node)} ${`http://localhost:${servicePort(SERVICE, args.node)}/control/filtering/status`}`,
+            curlRequest({
+              auth: adguardAuth(args.node),
+              url: `http://localhost:${servicePort(SERVICE, args.node)}/control/filtering/status`,
+            }),
           ],
           note:
             `Then, if the filter's current state differs, it posts the list with enabled=${args.enabled} ` +
@@ -80,7 +82,7 @@ export function register(server: McpServer): void {
         const auth = adguardAuth(args.node);
         const base = `http://localhost:${port}/control/filtering`;
 
-        const statusOutput = await execSSH(sh`curl -sf ${auth} ${`${base}/status`}`, args.node);
+        const statusOutput = await execSSH(curlRequest({ auth, url: `${base}/status` }), args.node);
         const parsed = filteringStatusSchema.safeParse(JSON.parse(statusOutput));
         if (!parsed.success) {
           return errorResponse(
@@ -108,7 +110,7 @@ export function register(server: McpServer): void {
 
         const payload = buildSetUrlPayload(filter, whitelist, args.enabled);
         await execSSH(
-          sh`curl -sf ${auth} -X POST -H 'Content-Type: application/json' -d ${payload} ${`${base}/set_url`}`,
+          curlRequest({ auth, url: `${base}/set_url`, post: { body: payload, note: `body ${payload}` } }),
           args.node,
         );
 

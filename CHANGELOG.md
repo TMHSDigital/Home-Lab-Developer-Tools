@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Every remote command is built by one template that passes each value as a single argument, so names and paths with spaces, quotes or other scripts work everywhere.
 - Container names, snapshot IDs, unit names, certificate names, jail names and paths are checked before anything is sent. `homelab_diskUsage` takes one absolute or `~/` path; several paths or wildcards in one string are no longer expanded.
 - `homelab_ntfySend` sends any message text exactly as written, including text that starts with `@`; `title` and `tags` are single lines. `homelab_grafanaSnapshot` accepts dashboard UIDs only.
+- Service credentials and request bodies travel on standard input instead of on the command line, so other users of the node cannot see them in its process list. A `HOMELAB_BACKUP_REPO` URL that contains a password is passed to restic through its environment.
+- Every tool result, error, preview and dry run hides the configured passwords and tokens, also when they are encoded. Dry runs describe a command's input without showing credentials.
 - `homelab_composeUp`, `homelab_composeDown` and `homelab_composePull` accept `stacks` inside `HOMELAB_COMPOSE_DIR` or listed in `HOMELAB_COMPOSE_FILES`.
 
 ## [0.32.1] - 2026-12-21
