@@ -27,7 +27,8 @@ def shipped_changes(base):
     for path in paths:
         if not path.startswith(("mcp-server/", "skills/", "rules/", ".cursor-plugin/")):
             continue
-        if ("/__tests__/" in path or path.endswith(".test.ts")
+        # The demo is not in the npm package, so changing it needs no release.
+        if (path.startswith("mcp-server/demo/") or "/__tests__/" in path or path.endswith(".test.ts")
                 or path in ("mcp-server/package-lock.json", "mcp-server/tsconfig.test.json")):
             continue
         if path == "mcp-server/package.json":

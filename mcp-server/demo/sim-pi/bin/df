@@ -1,0 +1,3 @@
+#!/bin/sh
+f="$SIM_DATA/df.txt"; [ -e "$SIM_STATE/pruned" ] && f="$SIM_DATA/df-after.txt"
+if [ "$2" = "/" ]; then head -1 "$f"; grep ' /$' "$f"; else cat "$f"; fi

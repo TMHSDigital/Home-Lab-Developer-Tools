@@ -1,0 +1,9 @@
+#!/bin/sh
+case "$*" in
+  *snapshots*) ;;
+  *) echo "restic: '$*' is not part of the simulated Pi" >&2; exit 1 ;;
+esac
+snap() { printf '{"short_id":"%s","time":"%s","hostname":"shelf-pi","paths":["/opt/homelab","/srv/photos"],"tags":["nightly"]}' "$1" "$(date -u -d "@$((SIM_NOW - $2))" +%Y-%m-%dT%H:%M:%SZ)"; }
+# 02:30 each night; the last four nights are missing.
+base=$((SIM_NOW % 86400 - 9000))
+printf '[%s,%s,%s]\n' "$(snap 7d1c0a4e $((base + 6 * 86400)))" "$(snap b83f5512 $((base + 5 * 86400)))" "$(snap e02a96cd $((base + 4 * 86400)))"

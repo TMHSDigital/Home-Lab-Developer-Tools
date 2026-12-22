@@ -1,0 +1,60 @@
+#!/bin/sh
+# Stand-in for docker: answers only what the recorded tools ask.
+ago() { date -u -d "@$((SIM_NOW - $1))" +%Y-%m-%dT%H:%M:%S.000000000Z; }
+restarted() { [ -e "$SIM_STATE/restarted" ]; }
+row() { printf '{"Names":"%s","State":"%s","Status":"%s","Ports":"%s"}\n' "$1" "$2" "$3" "$4"; }
+last() { for a in "$@"; do l=$a; done; printf '%s' "$l"; }
+case "$1" in
+  ps)
+    want=""
+    for a in "$@"; do case "$a" in name=*) want=$(printf '%s' "$a" | sed 's/^name=^\/?//; s/\$$//; s/\\//g') ;; esac; done
+    if restarted; then r="Up 2 seconds (healthy)"; else r="Up 6 days (unhealthy)"; fi
+    {
+      row recipes running "$r" "192.0.2.20:9000->9000/tcp"
+      row recipes-db running "Up 3 hours (healthy)" "5432/tcp"
+      row photos running "Up 6 days (healthy)" "192.0.2.20:2283->2283/tcp"
+      row dns-filter running "Up 17 days" "192.0.2.20:53->53/udp"
+      row dashboards running "Up 17 days" "192.0.2.20:3001->3001/tcp"
+      row proxy running "Up 17 days" "192.0.2.20:443->443/tcp"
+    } | if [ -n "$want" ]; then grep "\"Names\":\"$want\"" || true; else cat; fi ;;
+  inspect)
+    case "$(last "$@")" in
+      recipes)
+        cat <<J
+{"Status":"running","Running":true,"Restarting":false,"OOMKilled":false,"ExitCode":0,"Error":"","StartedAt":"$(ago 523000)","FinishedAt":"0001-01-01T00:00:00Z","Health":{"Status":"unhealthy","FailingStreak":361,"Log":[{"End":"$(ago 72)","ExitCode":1,"Output":"GET /health: 503 database unavailable"},{"End":"$(ago 42)","ExitCode":1,"Output":"GET /health: 503 database unavailable"},{"End":"$(ago 12)","ExitCode":1,"Output":"GET /health: 503 database unavailable"}]}}
+0
+{"Name":"unless-stopped","MaximumRetryCount":0}
+536870912
+0
+registry.example/recipes:2.4.1
+sha256:4be1d0c7a2f9
+J
+        ;;
+      photos)
+        cat <<J
+{"Status":"running","Running":true,"Restarting":false,"OOMKilled":false,"ExitCode":0,"Error":"","StartedAt":"$(ago 523000)","FinishedAt":"0001-01-01T00:00:00Z","Health":{"Status":"healthy","FailingStreak":0,"Log":[{"End":"$(ago 20)","ExitCode":0,"Output":"ok"}]}}
+0
+{"Name":"unless-stopped","MaximumRetryCount":0}
+0
+0
+registry.example/photos:1.118.0
+sha256:90c3e85b17ad
+J
+        ;;
+      *) echo "Error: No such container: $(last "$@")" >&2; exit 1 ;;
+    esac ;;
+  stats)
+    case "$(last "$@")" in
+      recipes) echo '{"CPUPerc":"0.31%","MemUsage":"188MiB / 512MiB","MemPerc":"36.72%"}' ;;
+      photos) echo '{"CPUPerc":"371.40%","MemUsage":"2.91GiB / 7.87GiB","MemPerc":"36.98%"}' ;;
+    esac ;;
+  logs)
+    n=50; [ "$2" = "--tail" ] && n=$3
+    f="$SIM_DATA/logs-$(last "$@").txt"
+    [ -e "$f" ] || { echo "Error: No such container: $(last "$@")" >&2; exit 1; }
+    tail -n "$n" "$f" ;;
+  restart) : > "$SIM_STATE/restarted"; echo "$2" ;;
+  system) f=docker-df.txt; [ -e "$SIM_STATE/pruned" ] && f=docker-df-after.txt; cat "$SIM_DATA/$f" ;;
+  image|builder|container|network) : > "$SIM_STATE/pruned"; if [ "$1" = image ]; then echo "Total reclaimed space: 21.4GB"; else echo "Total reclaimed space: 0B"; fi ;;
+  *) echo "docker: '$1' is not part of the simulated Pi" >&2; exit 1 ;;
+esac

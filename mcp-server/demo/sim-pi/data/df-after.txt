@@ -1,0 +1,4 @@
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/nvme0n1p2  117G   85G   27G  77% /
+/dev/nvme0n1p1  510M   66M  445M  13% /boot/firmware
+/dev/sda1       916G  402G  468G  47% /mnt/backup

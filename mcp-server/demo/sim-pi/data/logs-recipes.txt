@@ -1,0 +1,10 @@
+04:38:51 INFO  GET /health 200 3ms
+04:39:07 ERROR database connection lost: server closed the connection unexpectedly
+04:39:08 WARN  reconnect 1/5 to recipes-db:5432 failed: connection refused
+04:39:10 WARN  reconnect 2/5 to recipes-db:5432 failed: connection refused
+04:39:14 WARN  reconnect 3/5 to recipes-db:5432 failed: the database system is starting up
+04:39:22 WARN  reconnect 4/5 to recipes-db:5432 failed: the database system is starting up
+04:39:38 WARN  reconnect 5/5 to recipes-db:5432 failed: the database system is starting up
+04:39:38 ERROR giving up on the database; restart recipes to try again
+04:40:21 ERROR GET /health 503 database unavailable
+04:40:51 ERROR GET /health 503 database unavailable

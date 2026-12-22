@@ -1,0 +1,6 @@
+#!/bin/sh
+case "$*" in
+  *control/querylog*) sed "s/@DAY@/$(date -u -d "@$SIM_NOW" +%Y-%m-%d)/" "$SIM_DATA/querylog.json" ;;
+  *control/filtering/status*) cat "$SIM_DATA/filters.json" ;;
+  *) exit 7 ;;
+esac

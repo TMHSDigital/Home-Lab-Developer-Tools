@@ -1,0 +1,6 @@
+37G	/var
+39G	/srv
+5.1G	/usr
+2.6G	/opt
+612M	/home
+85G	/

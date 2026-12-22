@@ -1,0 +1,6 @@
+#!/bin/sh
+case "$1 $2" in
+  "measure_clock arm") echo "frequency(0)=1800018176" ;;
+  "measure_volts core") echo "volt=0.8875V" ;;
+  "get_throttled ") echo "throttled=0xe0008" ;;
+esac

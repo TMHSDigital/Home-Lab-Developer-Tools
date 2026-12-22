@@ -1,0 +1,5 @@
+{"data":[
+{"time":"@DAY@T07:36:12.118Z","client":"192.0.2.41","client_info":{"name":"kitchen-tablet"},"question":{"name":"images.recipes-cdn.example","type":"A"},"reason":"FilteredBlackList","rules":[{"text":"||recipes-cdn.example^"}],"elapsedMs":"0.21"},
+{"time":"@DAY@T07:36:12.090Z","client":"192.0.2.41","client_info":{"name":"kitchen-tablet"},"question":{"name":"images.recipes-cdn.example","type":"AAAA"},"reason":"FilteredBlackList","rules":[{"text":"||recipes-cdn.example^"}],"elapsedMs":"0.18"},
+{"time":"@DAY@T07:21:55.402Z","client":"192.0.2.33","client_info":{"name":"laptop"},"question":{"name":"images.recipes-cdn.example","type":"A"},"reason":"FilteredBlackList","rules":[{"text":"||recipes-cdn.example^"}],"elapsedMs":"0.24"}
+]}

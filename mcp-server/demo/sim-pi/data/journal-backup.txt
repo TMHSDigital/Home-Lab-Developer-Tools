@@ -1,0 +1,7 @@
+Dec 01 02:30:04 shelf-pi systemd[1]: Starting backup.service - Nightly restic backup...
+Dec 01 02:30:04 shelf-pi backup.sh[81422]: dumping database from container recipes-postgres
+Dec 01 02:30:05 shelf-pi backup.sh[81425]: Error response from daemon: No such container: recipes-postgres
+Dec 01 02:30:05 shelf-pi backup.sh[81422]: database dump failed, stopping before restic
+Dec 01 02:30:05 shelf-pi systemd[1]: backup.service: Main process exited, code=exited, status=1/FAILURE
+Dec 01 02:30:05 shelf-pi systemd[1]: backup.service: Failed with result 'exit-code'.
+Dec 01 02:30:05 shelf-pi systemd[1]: Failed to start backup.service - Nightly restic backup.
