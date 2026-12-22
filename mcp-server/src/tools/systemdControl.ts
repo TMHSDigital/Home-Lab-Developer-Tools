@@ -28,7 +28,7 @@ const inputSchema = {
   ...confirmParam,
 };
 
-/** The command run for a confirmed call; prints the unit's state afterwards. */
+/** The command run for a confirmed call; prints the unit's state afterward. */
 export function systemdControlCommand(unit: string, action: Action): ShellCommand {
   return sh`sudo systemctl ${action} -- ${unit} && echo "active: $(systemctl is-active -- ${unit})" && echo "enabled: $(systemctl is-enabled -- ${unit} 2>/dev/null)"`;
 }
@@ -46,7 +46,7 @@ export function register(server: McpServer): void {
     "homelab_systemdControl",
     {
       description:
-        "Start, stop, restart, reload, enable or disable a native systemd unit on the node (requires confirm=true); reports the unit's state afterwards",
+        "Start, stop, restart, reload, enable or disable a native systemd unit on the node (requires confirm=true); reports the unit's state afterward",
       inputSchema,
       annotations: destructive(true),
     },
@@ -60,7 +60,7 @@ export function register(server: McpServer): void {
         return confirmCancelled(`systemctl ${args.action}`, {
           node: args.node,
           commands: () => [command],
-          note: "Afterwards it reports whether the unit is active and enabled.",
+          note: "Afterward it reports whether the unit is active and enabled.",
         });
       }
 

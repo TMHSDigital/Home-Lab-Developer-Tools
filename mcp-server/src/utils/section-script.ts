@@ -1,7 +1,7 @@
 import { joinCommands, sh, type ShellCommand } from "./shell.js";
 
 /**
- * Build one remote script that prints several labelled sections, each run
+ * Build one remote script that prints several labeled sections, each run
  * independently: a section that exits non-zero prints whatever it wrote
  * plus "(failed with exit status N)" and the following sections still run.
  * Joining sections with `&&` instead would stop at the first failing probe

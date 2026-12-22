@@ -101,7 +101,7 @@ const DEMO = [
   ["List the containers.", "recipes Up 6 days (unhealthy)"],
   ["Look at the one that is failing.", "GET /health: 503 database unavailable"],
   ["Read its log.", "giving up on the database; restart recipes to try again"],
-  ["Preview the fix. Nothing has run yet.", "docker restart recipes"],
+  ["Preview the fix. Nothing has run yet.", "docker restart -- 'recipes'"],
   ["Run it.", "recipes Up 2 seconds (healthy)"],
 ];
 const flat = (s) => s.replace(/\s+/g, " ");

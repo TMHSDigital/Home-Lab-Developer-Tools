@@ -376,7 +376,7 @@ describe('node: "all" fan-out', () => {
 });
 
 describe("piReboot", () => {
-  it("lists the running containers before rebooting so they can be checked afterwards", async () => {
+  it("lists the running containers before rebooting so they can be checked afterward", async () => {
     mockExecSSH
       .mockResolvedValueOnce("adguard\ngrafana\n")
       .mockResolvedValueOnce("up 3 days")
@@ -1378,7 +1378,7 @@ describe("OS and log handlers", () => {
     expect(result.content[0].text).toBe("No journal entries matched the filters.");
   });
 
-  it("kernelInfo preserves labelled kernel output", async () => {
+  it("kernelInfo preserves labeled kernel output", async () => {
     const output = "=== Kernel ===\nLinux\n=== Boot Parameters ===\nquiet";
     mockExecSSH.mockResolvedValueOnce(output);
     const result = await invoke("kernelInfo", { node: "nas" });

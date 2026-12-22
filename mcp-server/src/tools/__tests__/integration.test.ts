@@ -210,7 +210,7 @@ describe("integration tests (mocked SSH)", () => {
         confirm: false,
       });
 
-      expect(result.content[0].text).toContain("cancelled");
+      expect(result.content[0].text).toContain("canceled");
       expect(mockExecSSH).not.toHaveBeenCalled();
     });
 
@@ -218,7 +218,7 @@ describe("integration tests (mocked SSH)", () => {
       const handler = captureHandler(certRenew);
       const result = await handler({ confirm: false });
 
-      expect(result.content[0].text).toContain("cancelled");
+      expect(result.content[0].text).toContain("canceled");
       expect(mockExecSSH).not.toHaveBeenCalled();
     });
 
@@ -230,7 +230,7 @@ describe("integration tests (mocked SSH)", () => {
         confirm: false,
       });
 
-      expect(result.content[0].text).toContain("cancelled");
+      expect(result.content[0].text).toContain("canceled");
       expect(mockExecSSH).not.toHaveBeenCalled();
     });
 
@@ -238,7 +238,7 @@ describe("integration tests (mocked SSH)", () => {
       const handler = captureHandler(serviceRestart);
       const result = await handler({ service: "grafana", confirm: false });
 
-      expect(result.content[0].text).toContain("cancelled");
+      expect(result.content[0].text).toContain("canceled");
       expect(mockExecSSH).not.toHaveBeenCalled();
     });
 
@@ -246,7 +246,7 @@ describe("integration tests (mocked SSH)", () => {
       const handler = captureHandler(composeUp);
       const result = await handler({ confirm: false });
 
-      expect(result.content[0].text).toContain("cancelled");
+      expect(result.content[0].text).toContain("canceled");
       expect(mockExecSSH).not.toHaveBeenCalled();
     });
 
@@ -254,7 +254,7 @@ describe("integration tests (mocked SSH)", () => {
       const handler = captureHandler(aptUpdate);
       for (const args of [{ upgrade: true }, { upgrade: true, confirm: false }]) {
         const result = await handler(args);
-        expect(result.content[0].text).toContain("cancelled");
+        expect(result.content[0].text).toContain("canceled");
       }
       expect(mockExecSSH).not.toHaveBeenCalled();
     });
@@ -274,7 +274,7 @@ describe("integration tests (mocked SSH)", () => {
       const handler = captureHandler(composeDown);
       const result = await handler({ confirm: false });
 
-      expect(result.content[0].text).toContain("cancelled");
+      expect(result.content[0].text).toContain("canceled");
       expect(mockExecSSH).not.toHaveBeenCalled();
     });
   });

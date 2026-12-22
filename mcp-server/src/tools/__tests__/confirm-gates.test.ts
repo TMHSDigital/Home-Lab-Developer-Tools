@@ -74,7 +74,7 @@ describe("confirm gate", () => {
     const handler = await load(file);
     for (const confirm of [false, undefined]) {
       const result = await handler({ ...args, ...(confirm === undefined ? {} : { confirm }) });
-      expect(result.content[0].text).toContain("cancelled");
+      expect(result.content[0].text).toContain("canceled");
     }
     expect(mockExecSSH).not.toHaveBeenCalled();
   });

@@ -50,7 +50,7 @@ function base64Forms(value: string): string[] {
 
 function expectNoCredentials(text: string, label: string): void {
   for (const value of [...Object.values(VALUES), REPO_PASSWORD]) {
-    // The first and last few base64 characters also depend on the neighbouring text.
+    // The first and last few base64 characters also depend on the neighboring text.
     for (const form of [...forms(value), ...base64Forms(value).map((b) => b.slice(4, -4))]) expect(text.includes(form), `${label} shows ${form}`).toBe(false);
   }
 }

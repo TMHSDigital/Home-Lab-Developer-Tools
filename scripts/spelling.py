@@ -29,9 +29,6 @@ SUFFIXES = {".md", ".mdc", ".mjs", ".ts", ".py", ".json", ".yml", ".yaml", ".sh"
 
 # Text by other people, dependency data, and this list itself.
 SKIP = ("CODE_OF_CONDUCT.md", "LICENSE", "mcp-server/package-lock.json", "site/fonts/", "scripts/spelling.py")
-# TODO after the next server release: remove this line, run with --fix, then
-# regenerate mcp-tools.json and the recordings, which quote the server's text.
-SKIP += ("mcp-server/src/", "mcp-server/demo/recordings.json", "mcp-tools.json")
 
 
 def american(word: str) -> str:

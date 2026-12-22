@@ -111,7 +111,7 @@ describe("host key check with known_hosts", { timeout: 15_000 }, () => {
     expect(text).toMatch(/under another name/);
   });
 
-  it("honours exclusions, revoked keys and ignores certificate authorities", async () => {
+  it("honors exclusions, revoked keys and ignores certificate authorities", async () => {
     knownHosts(`!${at()},[127.*]:* ${ecdsa.line}`);
     expect(await refused()).toMatch(/not known/);
     knownHosts(`${hashed(at())},${at()} ${ecdsa.line}`);

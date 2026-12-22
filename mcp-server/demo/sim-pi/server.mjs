@@ -7,6 +7,7 @@
  * ./bin, and the few absolute paths the tools read are mapped into ./data.
  * It accepts one throwaway key, made for each run, and nothing else.
  */
+import { createHash } from "node:crypto";
 import { spawn } from "node:child_process";
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -34,7 +35,7 @@ function findSh() {
 export async function startSimPi({ now, port = 0 } = {}) {
   const state = mkdtempSync(join(tmpdir(), "homelab-sim-pi-"));
   const { private: clientKey, public: clientPub } = ssh2.utils.generateKeyPairSync("ed25519");
-  const { private: hostKey } = ssh2.utils.generateKeyPairSync("ed25519");
+  const { private: hostKey, public: hostPub } = ssh2.utils.generateKeyPairSync("ed25519");
   const keyPath = join(state, "demo_key");
   writeFileSync(keyPath, clientKey, { mode: 0o600 });
   const allowed = ssh2.utils.parseKey(clientPub).getPublicSSH();
@@ -86,6 +87,8 @@ export async function startSimPi({ now, port = 0 } = {}) {
   return {
     port: server.address().port,
     keyPath,
+    /** What `ssh-keygen -lf` would print on its own screen. */
+    fingerprint: `SHA256:${createHash("sha256").update(Buffer.from(hostPub.split(" ")[1], "base64")).digest("base64").replace(/=+$/, "")}`,
     commands,
     async stop() {
       await new Promise((r) => server.close(r));
@@ -101,7 +104,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
 HOMELAB_PI_HOST=127.0.0.1
 HOMELAB_PI_PORT=${pi.port}
 HOMELAB_PI_USER=pi
-HOMELAB_PI_KEY_PATH=${pi.keyPath}`);
+HOMELAB_PI_KEY_PATH=${pi.keyPath}
+HOMELAB_PI_HOST_KEY=${pi.fingerprint}`);
   const stop = () => pi.stop().then(() => process.exit(0));
   process.on("SIGINT", stop);
   process.on("SIGTERM", stop);

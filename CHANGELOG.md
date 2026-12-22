@@ -11,10 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - New GitHub Pages site, built from this repository by `site/build.mjs`: a manual with a chapter each for home lab owners, developers and newcomers. Tools, parameters, skills, rules and settings are read from the project itself. Old links such as `#install` still work.
 - New README and npm page, with drawings made by `site/pictures.mjs` in light, dark and phone versions, and a short recorded repair.
-- American spelling throughout the documentation, checked by `scripts/spelling.py`.
+- American spelling throughout the documentation and the server's messages, checked by `scripts/spelling.py`.
 
 ### Fixed
 
+- The npm README lists `HOMELAB_PI_HOST_KEY`, `HOMELAB_KNOWN_HOSTS` and `hostKey`, and explains the first connection and what to do about an unknown or changed host key.
 - Install instructions: the Claude Code command registers the server for every folder, the Cursor block names its transport, and the Cursor plugin is cloned into `~/.cursor/plugins/local` instead of being linked.
 
 ### Added

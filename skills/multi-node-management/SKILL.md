@@ -126,6 +126,7 @@ Add this to your MCP config's `env` block. The default node (from `HOMELAB_PI_*`
 ## Common Pitfalls
 
 - `HOMELAB_NODES` must be valid JSON -- a syntax error makes every tool fail with `HOMELAB_NODES is not valid JSON (...)` until it is fixed
+- Each node's SSH host key is checked before login. The user must run `ssh` once to a new node and compare the fingerprint, or set `hostKey` in its entry. Never accept a key for them
 - SSH keys for each node must be accessible from wherever the MCP server runs
 - Node names are case-sensitive -- "NAS" and "nas" are different nodes
 - The `node` parameter on existing tools does not create nodes -- they must be in the registry

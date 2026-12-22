@@ -1,5 +1,5 @@
 {
-  "version": "0.32.1",
+  "version": "0.33.1",
   "simulated": true,
   "clock": "2026-12-01T07:40:00.000Z",
   "jobs": [
@@ -33,7 +33,7 @@
             "service": "recipes",
             "confirm": false
           },
-          "result": "Restart cancelled. Set confirm=true to proceed.\n\nPreview (nothing was run):\nNode: default (pi@shelf-pi.example)\nCommand:\n  docker restart recipes\nAfterwards it reports the container's status."
+          "result": "Restart canceled. Set confirm=true to proceed.\n\nPreview (nothing was run):\nNode: default (pi@shelf-pi.example)\nCommand:\n  docker restart -- 'recipes'\nAfterward it reports the container's status."
         },
         {
           "tool": "homelab_serviceRestart",
@@ -109,7 +109,7 @@
             ],
             "confirm": false
           },
-          "result": "Docker prune cancelled. Set confirm=true to proceed.\n\nPreview (nothing was run):\nNode: default (pi@shelf-pi.example)\nCommand:\n  docker image prune -a -f 2>&1\nCall homelab_diskUsage first to see Docker's reclaimable space (docker system df)."
+          "result": "Docker prune canceled. Set confirm=true to proceed.\n\nPreview (nothing was run):\nNode: default (pi@shelf-pi.example)\nCommand:\n  docker image prune -a -f 2>&1\nCall homelab_diskUsage first to see Docker's reclaimable space (docker system df)."
         },
         {
           "tool": "homelab_dockerPrune",

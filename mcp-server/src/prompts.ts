@@ -60,7 +60,7 @@ export function preRebootChecklistText(node?: string): string {
     "5. Call `homelab_alertSilences` and suggest a maintenance silence (`homelab_alertSilence`) for the reboot window; do not create it unless I confirm.",
     "",
     "List the risks and the containers that will restart. Do not call `homelab_piReboot`;",
-    "only reboot if I explicitly confirm afterwards (it requires `confirm: true`).",
+    "only reboot if I explicitly confirm afterward (it requires `confirm: true`).",
     "After the reboot, use the `post-reboot-verify` prompt with the container list piReboot prints.",
   ].join("\n");
 }

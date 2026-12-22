@@ -33,7 +33,7 @@ export function register(server: McpServer): void {
         return confirmCancelled("Restart", {
           node: args.node,
           commands: () => [sh`docker restart -- ${args.service}`],
-          note: "Afterwards it reports the container's status.",
+          note: "Afterward it reports the container's status.",
         });
       }
 
@@ -51,7 +51,7 @@ export function register(server: McpServer): void {
           return {
             content: [{
               type: "text" as const,
-              text: `Restarted ${args.service}, but no container named "${args.service}" was found afterwards.`,
+              text: `Restarted ${args.service}, but no container named "${args.service}" was found afterward.`,
             }],
             isError: true,
           };

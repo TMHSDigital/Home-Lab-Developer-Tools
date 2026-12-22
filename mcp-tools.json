@@ -16,7 +16,7 @@
   {"name":"homelab_kernelInfo","description":"Show kernel version, whether a reboot is required, installed kernels, boot parameters, and loaded modules","category":"System & Security"},
   {"name":"homelab_networkInfo","description":"Get network info from the Pi: IPv4 addresses, default route, DNS servers, and Tailscale status. For listening ports use homelab_openPorts; for firewall rules use homelab_ufwStatus","category":"System & Security"},
   {"name":"homelab_openPorts","description":"Scan for listening TCP ports and map them to processes","category":"System & Security"},
-  {"name":"homelab_systemdControl","description":"Start, stop, restart, reload, enable or disable a native systemd unit on the node (requires confirm=true); reports the unit's state afterwards","category":"System & Security"},
+  {"name":"homelab_systemdControl","description":"Start, stop, restart, reload, enable or disable a native systemd unit on the node (requires confirm=true); reports the unit's state afterward","category":"System & Security"},
   {"name":"homelab_systemdServices","description":"List systemd units (optionally only failed or running ones), list timer schedules, or get the status of one unit. node: \"all\" lists every node","category":"System & Security"},
   {"name":"homelab_ufwStatus","description":"List UFW firewall rules and status","category":"System & Security"},
   {"name":"homelab_composeConfig","description":"Audit the compose config deployed on the node (docker compose config): per service image, ports, volumes, privileges, restart policy, healthcheck, limits, logging and environment keys (values hidden), plus rule findings. A config error returns compose's message, so it doubles as a check before homelab_composeUp","category":"Docker & Compose"},

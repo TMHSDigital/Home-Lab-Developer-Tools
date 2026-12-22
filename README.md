@@ -22,12 +22,12 @@
 1. **List the containers.** `homelab_serviceHealth` returns `recipes Up 6 days (unhealthy)`.
 2. **Look at the one that is failing.** `homelab_containerInspect` returns `GET /health: 503 database unavailable`.
 3. **Read its log.** `homelab_serviceLogs` returns `giving up on the database; restart recipes to try again`.
-4. **Preview the fix.** `homelab_serviceRestart` with `confirm: false` shows `docker restart recipes` and runs nothing.
+4. **Preview the fix.** `homelab_serviceRestart` with `confirm: false` shows `docker restart -- 'recipes'` and runs nothing.
 5. **Run it.** `homelab_serviceRestart` with `confirm: true` returns `recipes Up 2 seconds (healthy)`.
 
 > The database had restarted, and the recipes container gave up trying to reconnect. It is healthy again.
 
-The recording is of version 0.32.1, with made-up names. No AI model took part. [Read it in full, with four more](https://tmhsdigital.github.io/Home-Lab-Developer-Tools/#owner).
+The recording is of version 0.33.1, with made-up names. No AI model took part. [Read it in full, with four more](https://tmhsdigital.github.io/Home-Lab-Developer-Tools/#owner).
 
 </details>
 
@@ -55,7 +55,18 @@ The MCP server, a small program that gives your assistant tools, runs on your co
 
 <h2 align="center">Install</h2>
 
-You need Node.js 22.12 or newer, and an SSH key that already signs in to your server. [No key yet? Start here](https://tmhsdigital.github.io/Home-Lab-Developer-Tools/#new).
+You need Node.js 22.12 or newer, and an SSH key that already signs in to your server. [No key yet? Start here](https://tmhsdigital.github.io/Home-Lab-Developer-Tools/#new). Read [Safety](#safety) before you connect it.
+
+### First connection
+
+The MCP server signs in only to a machine whose SSH host key this computer already knows. If you have used `ssh` from this computer to the same name before, there is nothing to do. If not, do this once:
+
+1. On the server itself, with its own screen and keyboard, run `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`. It prints the machine's fingerprint, which starts with `SHA256:`.
+2. On this computer, run `ssh pi@raspberrypi.local`. It shows a fingerprint too. Type `yes` only if the two are the same.
+
+Use the same name here and in `HOMELAB_PI_HOST`: knowing `raspberrypi.local` does not cover the server's number address. Instead of step 2 you can put the fingerprint in `HOMELAB_PI_HOST_KEY`.
+
+### Add it to your assistant
 
 Change the three values to match your server: its address, the user you sign in as, and where your private key is. A key with a passphrase only works through an SSH agent that sets `SSH_AUTH_SOCK`, with `HOMELAB_PI_KEY_PATH` left out. On Windows, a separate key without a passphrase is simpler.
 
@@ -116,22 +127,34 @@ Then ask your assistant: "Can you reach my Pi?" It should answer with the server
 
 Each tool also needs the program it manages on your home server, such as Docker or restic. The backup, firewall and some system tools use `sudo`, so that account needs passwordless `sudo` for those commands. Compose files are expected in `/opt/homelab/docker` and backups in `/mnt/backup/restic`; both can be changed in the [settings](mcp-server/README.md#configuration).
 
-<sub>Tested on Windows with version 0.32.1: npx, the npm install, the build from source, and Claude Code. The Cursor and VS Code steps follow those editors' own documentation and have not been tried inside them. Nothing here has been tested on a Mac or Linux yet. [Full setup](https://tmhsdigital.github.io/Home-Lab-Developer-Tools/#setup) covers several servers, the skills and the Cursor plugin.</sub>
+<details>
+<summary><strong>If it does not connect</strong></summary>
+
+- **The host key is not known on this computer.** Do the [first connection](#first-connection), with the same name as in `HOMELAB_PI_HOST`. If the assistant runs under another account or in a container, set `HOMELAB_PI_HOST_KEY` or `HOMELAB_KNOWN_HOSTS`.
+- **The host key has changed, or does not match.** This is expected after you reinstall the server's system. Otherwise stop: another machine may be answering in its place. If you expected it, read the fingerprint on the server's own screen again. Then run `ssh-keygen -R raspberrypi.local` and `ssh pi@raspberrypi.local`, and compare. If you set `HOMELAB_PI_HOST_KEY`, update that instead.
+- **A name or path is refused.** Names and paths are checked before anything is sent. Container names have only letters, digits, `_`, `.` and `-`. `homelab_diskUsage` takes one path, and `homelab_backupRestore` one target; both start with `/` or `~/`. Compose files must be in `HOMELAB_COMPOSE_DIR` or listed in `HOMELAB_COMPOSE_FILES`.
+- **The sign-in fails.** Run `ssh pi@raspberrypi.local` in a terminal. If that asks for a password, the server does not have your public key yet.
+
+</details>
+
+<sub>Tested on Windows with version 0.33.0: npx, the npm install, the build from source, and Claude Code. The Cursor and VS Code steps follow those editors' own documentation and have not been tried inside them. Nothing here has been tested on a Mac or Linux yet. [Full setup](https://tmhsdigital.github.io/Home-Lab-Developer-Tools/#setup) covers several servers, the skills and the Cursor plugin.</sub>
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/safety-dark.svg"><img src="assets/readme/safety-light.svg" alt=""></picture></p>
 
 <h2 align="center">Safety</h2>
 
+> This server lets an AI assistant run commands on your machine with the rights of the SSH user you choose. Use an account with few rights, keep your client's permission prompts on, and read each request before you approve it: text in logs or web pages can mislead an assistant. The server checks the machine's SSH key and hides the passwords in its own settings, but it cannot recognize every secret in your logs.
+
+[Read the full version](https://tmhsdigital.github.io/Home-Lab-Developer-Tools/#safety). What the tools do:
+
 - Most of the tools only look: status, logs, lists and searches.
 - Tools that restart, stop, delete, restore or reconfigure something need `confirm: true`. With `confirm: false` they show which home server and which command, and run nothing. `homelab_aptUpdate` asks only before an upgrade.
 - `homelab_composePull` and `homelab_ntfySend` act without that step. One downloads images without starting them; the other sends a notification.
-- Your assistant is the one that fills in `confirm`. Keep its own permission prompts turned on, and read the preview before you agree.
+- The assistant sets `confirm` itself, so it does not replace your own approval.
 - The MCP server runs on your computer and reads your private key from the path you give it. The key is not copied to your home server or passed to the assistant.
-- What a tool returns goes to your assistant, and so to the company that runs it. This project collects nothing.
+- Whatever a tool returns goes to your AI provider. This project collects nothing.
 
-> **Draft note.** One paragraph is still to come here from the project owner before this is published.
-
-[See which tools change things](https://tmhsdigital.github.io/Home-Lab-Developer-Tools/#safety). To report a security problem privately, read [SECURITY.md](SECURITY.md).
+To report a security problem privately, read [SECURITY.md](SECURITY.md).
 
 <a name="companion-home-lab-mcp-server"></a>
 

@@ -4,6 +4,7 @@
  * scripted here; no AI model is involved. The results are not edited.
  *
  *   npm run build && node demo/record.mjs           write recordings.json
+ *   node demo/record.mjs --as 1.2.3                 the same, for the version about to be released
  *   node demo/record.mjs --check                    fail if they have changed
  */
 import { readFileSync, writeFileSync } from "node:fs";
@@ -17,7 +18,8 @@ import { JOBS } from "./jobs.mjs";
 const here = dirname(fileURLToPath(import.meta.url));
 const NOW = Date.parse("2026-12-01T07:40:00Z");
 const out = join(here, "recordings.json");
-const { version } = JSON.parse(readFileSync(join(here, "../package.json"), "utf8"));
+const as = process.argv.indexOf("--as");
+const version = as > 0 ? process.argv[as + 1] : JSON.parse(readFileSync(join(here, "../package.json"), "utf8")).version;
 
 async function runJob(job) {
   // A fresh simulated Pi per job, so one job's fix does not leak into another.
@@ -31,6 +33,7 @@ async function runJob(job) {
       HOMELAB_PI_HOST: "shelf-pi.example",
       HOMELAB_PI_USER: "pi",
       HOMELAB_PI_KEY_PATH: pi.keyPath,
+      HOMELAB_PI_HOST_KEY: pi.fingerprint,
       SSH_AUTH_SOCK: "",
       DEMO_NOW: String(NOW),
       DEMO_PORT: String(pi.port),

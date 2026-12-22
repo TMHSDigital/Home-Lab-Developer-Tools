@@ -22,7 +22,7 @@ export const STEPS = {
     { why: "List every container and its health.", key: ["recipes	Up 6 days (unhealthy)", "Containers needing attention: recipes"] },
     { why: "Ask for the details of the one that is failing.", key: ["Health: unhealthy (failing streak 361)", "GET /health: 503 database unavailable"] },
     { why: "Read its log.", key: ["04:39:07 ERROR database connection lost: server closed the connection unexpectedly", "04:39:38 ERROR giving up on the database; restart recipes to try again"] },
-    { why: "Preview the fix. Nothing has run yet.", key: ["Preview (nothing was run):", "docker restart recipes"] },
+    { why: "Preview the fix. Nothing has run yet.", key: ["Preview (nothing was run):", "docker restart -- 'recipes'"] },
     { why: "Run it, after you agree.", key: ["Restarted recipes.", "recipes	Up 2 seconds (healthy)"] },
   ],
   heat: [
@@ -70,8 +70,9 @@ export const ASKS = [
 export const SHOPPING = [
   ["A small computer that stays on", "A Raspberry Pi 4 or 5 with 4 GB of memory or more is a good first choice. A spare PC or mini PC running Debian or Ubuntu works too; readings that only a Pi has, such as core voltage, then show N/A."],
   ["The right power supply", "Use one made for your board. A weak one causes odd crashes, and the tools can show you when the voltage has dropped."],
-  ["Something to store files on", "A 32 GB memory card is enough to begin. An SSD copes better with a server that writes all day."],
+  ["Something to store files on", "A 32 GB memory card is enough to begin. You also need a card reader if your computer has no slot for one. An SSD copes better with a server that writes all day."],
   ["A network cable", "Wi-Fi works, but a cable to your router is steadier."],
+  ["A screen and a USB keyboard, once", "You need them for one step, to read the server's fingerprint. A TV works as the screen. A Raspberry Pi 4 or 5 connects to it with a micro HDMI cable."],
   ["A second drive for backups", "Not needed on day one. Get it before you keep anything you would miss."],
   ["The computer you are using now", "It needs Node.js @NODE@ or newer, and an AI assistant that can use MCP servers, such as Claude Code or Cursor."],
 ];

@@ -56,7 +56,7 @@ export function confirmCancelled(
 ): {
   content: { type: "text"; text: string }[];
 } {
-  let text = `${action} cancelled. Set confirm=true to proceed.`;
+  let text = `${action} canceled. Set confirm=true to proceed.`;
   if (preview) text += `\n\n${renderPreview(preview)}`;
   return {
     content: [{
