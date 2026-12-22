@@ -90,9 +90,9 @@ function parseNodeEnv(name: string, value: unknown): Record<string, string> {
     throw new SSHError(`HOMELAB_NODES entry "${name}": "env" must be an object of HOMELAB_* settings.`);
   }
   const env: Record<string, string> = {};
-  for (const [key, v] of Object.entries(value as Record<string, unknown>)) {
+  for (const [i, [key, v]] of Object.entries(value as Record<string, unknown>).entries()) {
     if (!SETTING_KEY_RE.test(key)) {
-      throw new SSHError(`HOMELAB_NODES entry "${name}": env key "${key}" must look like HOMELAB_*.`);
+      throw new SSHError(`HOMELAB_NODES entry "${name}": key ${i + 1} in "env" must look like HOMELAB_*.`);
     }
     if (typeof v !== "string" && typeof v !== "number") {
       throw new SSHError(`HOMELAB_NODES entry "${name}": env value for ${key} must be a string or number.`);
@@ -119,6 +119,35 @@ export function nodeSetting(node: string | undefined, key: string): string | und
  */
 export const RESERVED_NODE_NAMES = ["default", "all"] as const;
 
+/** Where JSON.parse gave up, without repeating any of the text. */
+function jsonErrorPlace(raw: string, error: unknown): string {
+  const message = (text: string): string => {
+    try {
+      JSON.parse(text);
+      return "";
+    } catch (err) {
+      return err instanceof Error ? err.message : "";
+    }
+  };
+  const reason = error instanceof Error ? error.message : "";
+  let position = Number(/ at position (\d+)/.exec(reason)?.[1] ?? NaN);
+  if (reason.startsWith("Unexpected token")) {
+    // This message has no position: find the shortest start of the text that already fails this way.
+    let low = 1;
+    let high = raw.length;
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      if (message(raw.slice(0, middle)).startsWith("Unexpected token")) high = middle;
+      else low = middle + 1;
+    }
+    position = low - 1;
+  }
+  if (position >= raw.length || reason.startsWith("Unexpected end")) return "it ends too early; a quote or bracket is not closed";
+  if (Number.isNaN(position)) return "check quotes, commas and brackets";
+  const lines = raw.slice(0, position).split("\n");
+  return `line ${lines.length}, column ${lines[lines.length - 1].length + 1}`;
+}
+
 /**
  * Parse HOMELAB_NODES. Invalid JSON, reserved names or entries without a
  * host raise an SSHError naming the problem instead of silently dropping
@@ -133,8 +162,9 @@ function getNodesRegistry(): Map<string, NodeConfig> {
   try {
     parsed = JSON.parse(raw);
   } catch (err) {
-    const reason = err instanceof Error ? err.message : String(err);
-    throw new SSHError(`HOMELAB_NODES is not valid JSON (${reason}).`);
+    // Never the parser's own message: it quotes the text around the error,
+    // which can be a password from an "env" block.
+    throw new SSHError(`HOMELAB_NODES is not valid JSON (${jsonErrorPlace(raw, err)}).`);
   }
 
   if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
@@ -212,6 +242,11 @@ export function expandHome(p: string): string {
 /** Read the private key, mapping file errors to a clear SSHAuthError. */
 export function loadPrivateKey(keyPath: string): Buffer | undefined {
   if (!keyPath) return undefined;
+  if (/PRIVATE KEY|[\r\n]|^[A-Za-z0-9+/=]{200,}$/.test(keyPath)) {
+    throw new SSHAuthError(
+      "HOMELAB_PI_KEY_PATH (or keyPath in HOMELAB_NODES) contains key text. Set it to the path to the key file, for example ~/.ssh/id_ed25519.",
+    );
+  }
   const resolved = expandHome(keyPath);
   try {
     return readFileSync(resolved);

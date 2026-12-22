@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `homelab_ntfySend` sends any message text exactly as written, including text that starts with `@`; `title` and `tags` are single lines. `homelab_grafanaSnapshot` accepts dashboard UIDs only.
 - Service credentials and request bodies travel on standard input instead of on the command line, so other users of the node cannot see them in its process list. A `HOMELAB_BACKUP_REPO` URL that contains a password is passed to restic through its environment.
 - Every tool result, error, preview and dry run hides the configured passwords and tokens, also when they are encoded. Dry runs describe a command's input without showing credentials.
+- Errors about `HOMELAB_NODES` name the line and column of the problem without quoting the setting. A private key pasted into `HOMELAB_PI_KEY_PATH` gets a clear error that does not repeat it.
 - `homelab_composeUp`, `homelab_composeDown` and `homelab_composePull` accept `stacks` inside `HOMELAB_COMPOSE_DIR` or listed in `HOMELAB_COMPOSE_FILES`.
 
 ## [0.32.1] - 2026-12-21
