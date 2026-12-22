@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.33.0] - 2026-12-22
+
 ### Changed
 
 - **Action may be needed:** the server now checks each node's SSH host key before logging in, and refuses a key that is unknown or has changed. Nothing changes if this computer's `known_hosts` file already has the node under the same name or address. Otherwise run `ssh user@host` once and compare the fingerprint, or set the new `HOMELAB_PI_HOST_KEY` (per node: `hostKey` in `HOMELAB_NODES`). `HOMELAB_KNOWN_HOSTS` selects another known_hosts file. See `SECURITY.md`.
