@@ -43,17 +43,18 @@ The connection is refused before any login. This is expected after the node's sy
 
 ## Runtime Command Guard
 
-`execSSH` blocks a focused set of catastrophic command patterns before opening an SSH connection:
+`execSSH` refuses a short list of catastrophic commands before it opens an SSH connection:
 
-- `rm -rf /` (and `--no-preserve-root` variant)
-- `mkfs` targeting a block device
-- `dd` writing to a block device
-- Fork bomb (`:(){ :|:& };:`)
-- `chmod -R 777 /`
-- Piping a remote download to a shell (`curl ... | sh`, `wget ... | bash`)
-- `shutdown -h`, `halt`, `poweroff` (note: `shutdown -r` used by `homelab_piReboot` is explicitly allowed)
+- Deleting the root directory: `rm` with any form of the recursive option on `/` or `/*`
+- `mkfs`, `dd`, `tee`, `wipefs` or a redirect that writes to a block device
+- A fork bomb
+- `chmod` that recursively opens `/` to everyone
+- Running a download as a program (`curl ... | sh`, `bash <(curl ...)`)
+- Switching the node off: `shutdown` without `-r`, `halt`, `poweroff`, `init 0` and the `systemctl` forms. Restarting stays possible, because `homelab_piReboot` needs it
 
-To bypass the guard (not recommended): set `HOMELAB_ALLOW_DANGEROUS_COMMANDS=true`.
+It reads the command as a shell would, so quotes, option order, `sudo` and `sh -c` make no difference. It is still only a last safety net against accidents, not a barrier: a script file, a variable or an encoded command gets past it. What keeps tool arguments from becoming commands is that every value is passed as one quoted argument, and what limits damage is the SSH user you configure. Review every `homelab_nodeExec` call yourself.
+
+To turn the guard off (not recommended): set `HOMELAB_ALLOW_DANGEROUS_COMMANDS=true`.
 
 ## Credentials
 
