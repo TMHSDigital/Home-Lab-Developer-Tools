@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.33.2] - 2026-12-23
+
 ### Changed
 
 - Tools return at most 128 KiB by default instead of 1 MiB, and calls with `node: "all"` divide that between the nodes (#190, #254 by @laozhej). `HOMELAB_MAX_OUTPUT_BYTES` raises it. Tools still read up to 1 MiB, so they can summarize a long reply, and credentials are hidden before the cut.
