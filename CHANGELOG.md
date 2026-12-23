@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Limit SSH output to 128 KiB by default and divide the budget across nodes in fan-out calls (#190).
+
 ## [0.33.1] - 2026-12-23
 
 ### Changed

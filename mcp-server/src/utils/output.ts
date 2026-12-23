@@ -1,3 +1,5 @@
+import { AsyncLocalStorage } from "node:async_hooks";
+
 /**
  * Output buffering for execSSH: keep the last HOMELAB_MAX_OUTPUT_BYTES and
  * mark the cut with a line that starts with TRUNCATION_MARKER.
@@ -6,12 +8,19 @@
 /** Start of the line TailBuffer puts before truncated output; json-output looks for it. */
 export const TRUNCATION_MARKER = "[output truncated:";
 
-const DEFAULT_MAX_OUTPUT_BYTES = 1024 * 1024;
+const DEFAULT_MAX_OUTPUT_BYTES = 128 * 1024;
+const outputBudget = new AsyncLocalStorage<number>();
 
-/** Max bytes of stdout/stderr kept per command (HOMELAB_MAX_OUTPUT_BYTES, default 1 MiB). */
+/** Divide the command budget between nodes in one fan-out call. */
+export function withOutputBudget<T>(nodes: number, read: () => Promise<T>): Promise<T> {
+  return outputBudget.run(Math.max(1, Math.floor(maxOutputBytes() / Math.max(1, nodes))), read);
+}
+
+/** Max bytes of stdout/stderr kept per command (HOMELAB_MAX_OUTPUT_BYTES, default 128 KiB). */
 export function maxOutputBytes(): number {
   const n = Number(process.env.HOMELAB_MAX_OUTPUT_BYTES);
-  return Number.isFinite(n) && n > 0 ? n : DEFAULT_MAX_OUTPUT_BYTES;
+  const configured = Number.isFinite(n) && n >= 1 ? Math.floor(n) : DEFAULT_MAX_OUTPUT_BYTES;
+  return Math.min(configured, outputBudget.getStore() ?? configured);
 }
 
 /** Longest unfinished first line that is dropped after a cut. */
