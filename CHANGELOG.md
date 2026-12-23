@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Log search limits matches across containers and names omitted or shortened results (#255).
+
 ## [0.33.2] - 2026-12-23
 
 ### Changed
