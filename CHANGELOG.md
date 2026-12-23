@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.33.1] - 2026-12-23
+
 ### Changed
 
 - New GitHub Pages site, built from this repository by `site/build.mjs`: a manual with a chapter each for home lab owners, developers and newcomers. Tools, parameters, skills, rules and settings are read from the project itself. Old links such as `#install` still work.
