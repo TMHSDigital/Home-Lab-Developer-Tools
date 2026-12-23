@@ -2,6 +2,7 @@ import { z } from "zod";
 import { listNodes } from "./ssh-api.js";
 import { errorResponse } from "./response.js";
 import { withOutputBudget } from "./output.js";
+import { limitReply } from "./reply.js";
 import { DryRunError } from "./errors.js";
 
 /** Value of `node` that runs a read-only tool on every registered node. */
@@ -56,7 +57,7 @@ export async function forNodes(
     return errorResponse(error);
   }
   const results = await Promise.allSettled(
-    nodes.map((n) => withOutputBudget(nodes.length, () => read(n.name === "default" ? undefined : n.name))),
+    nodes.map((n) => withOutputBudget(nodes.length, async () => limitReply(await read(n.name === "default" ? undefined : n.name)))),
   );
   const sections = nodes.map((n, i) => {
     const r = results[i];

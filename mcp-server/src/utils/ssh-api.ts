@@ -12,7 +12,7 @@ import {
 } from "./errors.js";
 import { hostKeyCheck } from "./host-key.js";
 import { assertCommandSafe } from "./command-guard.js";
-import { TailBuffer, maxOutputBytes } from "./output.js";
+import { TailBuffer, maxReadBytes } from "./output.js";
 import { ShellCommand } from "./shell.js";
 
 // Moved to their own modules; re-exported so existing imports keep working.
@@ -310,7 +310,7 @@ export async function execSSH(
 
   return new Promise((resolve, reject) => {
     const conn = new Client();
-    const maxBytes = maxOutputBytes();
+    const maxBytes = maxReadBytes();
     const stdout = new TailBuffer(maxBytes);
     const stderr = new TailBuffer(maxBytes);
     let timedOut = false;

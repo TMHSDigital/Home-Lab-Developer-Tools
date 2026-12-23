@@ -1,26 +1,34 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 
 /**
- * Output buffering for execSSH: keep the last HOMELAB_MAX_OUTPUT_BYTES and
- * mark the cut with a line that starts with TRUNCATION_MARKER.
+ * Output limits. execSSH reads up to maxReadBytes(), so tools can parse a
+ * whole reply; limitReply cuts what a tool returns to maxOutputBytes(). Both
+ * keep the end and mark the cut with a line that starts with TRUNCATION_MARKER.
  */
 
 /** Start of the line TailBuffer puts before truncated output; json-output looks for it. */
 export const TRUNCATION_MARKER = "[output truncated:";
 
 const DEFAULT_MAX_OUTPUT_BYTES = 128 * 1024;
+/** Read at least this much, however little is returned. */
+const MIN_READ_BYTES = 1024 * 1024;
 const outputBudget = new AsyncLocalStorage<number>();
 
-/** Divide the command budget between nodes in one fan-out call. */
+/** Divide the output budget between nodes in one fan-out call. */
 export function withOutputBudget<T>(nodes: number, read: () => Promise<T>): Promise<T> {
   return outputBudget.run(Math.max(1, Math.floor(maxOutputBytes() / Math.max(1, nodes))), read);
 }
 
-/** Max bytes of stdout/stderr kept per command (HOMELAB_MAX_OUTPUT_BYTES, default 128 KiB). */
+/** Max bytes a tool returns, or one node's share of them (HOMELAB_MAX_OUTPUT_BYTES, default 128 KiB). */
 export function maxOutputBytes(): number {
   const n = Number(process.env.HOMELAB_MAX_OUTPUT_BYTES);
   const configured = Number.isFinite(n) && n >= 1 ? Math.floor(n) : DEFAULT_MAX_OUTPUT_BYTES;
   return Math.min(configured, outputBudget.getStore() ?? configured);
+}
+
+/** Max bytes of stdout/stderr execSSH keeps per command. */
+export function maxReadBytes(): number {
+  return Math.max(MIN_READ_BYTES, maxOutputBytes());
 }
 
 /** Longest unfinished first line that is dropped after a cut. */
@@ -62,13 +70,12 @@ export class TailBuffer {
   toString(): string {
     let buf = Buffer.concat(this.chunks);
     if (this.truncated) {
-      // Skip UTF-8 continuation bytes left over from the cut.
-      let start = 0;
-      while (start < buf.length && start < 4 && (buf[start] & 0xc0) === 0x80) start++;
-      // Start at a whole line when one is near: half a line can be the end of a
-      // credential, which redact() would no longer recognize.
+      // Start at a whole line when one is near, and otherwise well past the cut:
+      // it can leave the end of a credential, which redact() would not recognize.
       const lineEnd = buf.subarray(0, MAX_PARTIAL_LINE).indexOf(0x0a);
-      if (lineEnd >= 0 && buf.length > MAX_PARTIAL_LINE) start = lineEnd + 1;
+      let start = buf.length > MAX_PARTIAL_LINE ? (lineEnd >= 0 ? lineEnd + 1 : MAX_PARTIAL_LINE) : 0;
+      // Skip UTF-8 continuation bytes left over from the cut.
+      for (let i = 0; i < 3 && (buf[start] & 0xc0) === 0x80; i++) start++;
       buf = buf.subarray(start);
       return `${TRUNCATION_MARKER} showing last ${buf.length} of ${this.total} bytes]\n` + buf.toString("utf8");
     }

@@ -1,6 +1,8 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { errorResponse, type TextResult } from "./utils/response.js";
 import { redact } from "./utils/secrets.js";
+import { ALL_NODES } from "./utils/fan-out.js";
+import { limitReply } from "./utils/reply.js";
 import { register as adguardFilterToggle } from "./tools/adguardFilterToggle.js";
 import { register as adguardFilters } from "./tools/adguardFilters.js";
 import { register as adguardQueryLog } from "./tools/adguardQueryLog.js";
@@ -131,7 +133,7 @@ const REGISTER: Record<string, (server: McpServer) => void> = {
 
 type Handler = (...args: unknown[]) => Promise<TextResult>;
 
-/** A server whose tools have every result and error passed through redact(). */
+/** A server whose tools have credentials hidden in every result and error, and long ones cut. */
 function redacting(server: McpServer): McpServer {
   const registerTool = (name: string, config: object, handler: Handler) =>
     (server.registerTool as unknown as (name: string, config: object, handler: Handler) => unknown).call(
@@ -139,8 +141,18 @@ function redacting(server: McpServer): McpServer {
       name,
       config,
       async (...args) => {
+        // forNodes has already given every node its share of the budget.
+        const all = (args[0] as { node?: string } | undefined)?.node === ALL_NODES;
+        const finish = (result: TextResult): TextResult => ({
+          ...result,
+          content: result.content.map((item) => ({ ...item, text: all ? redact(item.text) : limitReply(item.text) })),
+        });
         const result = await handler(...args).catch(errorResponse);
-        return { ...result, content: result.content.map((item) => ({ ...item, text: redact(item.text) })) };
+        try {
+          return finish(result);
+        } catch (error) {
+          return errorResponse(error);
+        }
       },
     );
   return { registerTool } as unknown as McpServer;

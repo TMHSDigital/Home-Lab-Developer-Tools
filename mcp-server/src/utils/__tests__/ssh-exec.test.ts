@@ -205,12 +205,17 @@ describe("execSSH with a mocked SSH client", () => {
   });
 
   it("retains the bounded stdout tail on failure", async () => {
-    vi.stubEnv("HOMELAB_MAX_OUTPUT_BYTES", "32");
-    state.behavior = { stdout: ["x".repeat(1000), "\nfinal diagnostic\n"], exitCode: 1 };
+    state.behavior = { stdout: ["x".repeat(1024 * 1024), "\nfinal diagnostic\n"], exitCode: 1 };
     const err = await execSSH(userCommandLine("job 2>&1")).catch((e) => e);
     expect(err.message).toContain("[output truncated:");
     expect(err.message).toMatch(/final diagnostic$/);
-    expect(err.message.length).toBeLessThan(120);
+    expect(err.message.length).toBeLessThan(1024 * 1024 + 100);
+  });
+
+  it("reads more than a tool may return, so the tool can parse and shorten it", async () => {
+    vi.stubEnv("HOMELAB_MAX_OUTPUT_BYTES", "1000");
+    state.behavior = { stdout: ["x".repeat(300_000)], exitCode: 0 };
+    expect(await execSSH(userCommandLine("job"))).toHaveLength(300_000);
   });
 
   it("keeps the exit-code fallback when both streams are empty", async () => {

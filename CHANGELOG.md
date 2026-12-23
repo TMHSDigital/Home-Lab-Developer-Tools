@@ -9,7 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Limit SSH output to 128 KiB by default and divide the budget across nodes in fan-out calls (#190).
+- Tools return at most 128 KiB by default instead of 1 MiB, and calls with `node: "all"` divide that between the nodes (#190, #254 by @laozhej). `HOMELAB_MAX_OUTPUT_BYTES` raises it. Tools still read up to 1 MiB, so they can summarize a long reply, and credentials are hidden before the cut.
+
+### Fixed
+
+- Very long one-line replies, and replies cut by a low `HOMELAB_MAX_OUTPUT_BYTES`, are now filtered for credentials before they are cut. Before, the end of a password could remain visible when the cut fell inside it.
 
 ## [0.33.1] - 2026-12-23
 
