@@ -28,7 +28,7 @@
   },
   "relatedTools": [
     { "name": "Docker Developer Tools", "url": "https://tmhsdigital.github.io/Docker-Developer-Tools/", "description": "Docker container workflows for Cursor" },
-    { "name": "Monday Cursor Plugin", "url": "https://tmhsdigital.github.io/Monday-Cursor-Plugin/", "description": "Monday.com project management integration" },
+    { "name": "Monday Developer Tools", "url": "https://tmhsdigital.github.io/Monday-Developer-Tools/", "description": "Monday.com project management integration" },
     { "name": "Developer Tools Directory", "url": "https://tmhsdigital.github.io/Developer-Tools-Directory/", "description": "Browse all TMHSDigital developer tools" }
   ]
 }
