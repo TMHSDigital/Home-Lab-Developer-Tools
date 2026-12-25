@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { execSSH, TIMEOUTS } from "../utils/ssh-api.js";
+import { execSSH, maxOutputBytes, TIMEOUTS } from "../utils/ssh-api.js";
 import { errorResponse } from "../utils/response.js";
 import { nodeParam } from "../utils/node-param.js";
 import { sinceSchema, toDockerSince } from "../utils/since-param.js";
@@ -22,7 +22,7 @@ const inputSchema = {
     .max(1000)
     .optional()
     .default(100)
-    .describe("Maximum matching lines to return (per container when searching all)"),
+    .describe("Maximum matching lines to return across all containers"),
   since: sinceSchema(
     "Only search logs newer than this (e.g. 30m, 24h, 7d, or an ISO date). Default 24h",
   )
@@ -36,7 +36,48 @@ const inputSchema = {
  * the files in container order so sections never interleave.
  */
 export function allContainersCommand(pat: ShellCommand, since: string, lines: number): ShellCommand {
-  return sh`${pat}; export pat; d=$(mktemp -d) || exit 1; trap 'rm -rf "$d"' EXIT; docker ps -a --format '{{.Names}}' > "$d/names" || exit 1; xargs -P "$(nproc 2>/dev/null || echo 2)" -I{} sh -c 'docker logs --since "$3" -- "$1" 2>&1 | grep -iE -e "$pat" | tail -${lines} > "$2/$1.out"' _ {} "$d" ${since} < "$d/names"; while read -r name; do if [ -s "$d/$name.out" ]; then echo "=== $name ==="; cat "$d/$name.out"; echo; fi; done < "$d/names"`;
+  return sh`${pat}; export pat; limit=${lines}; budget=${maxOutputBytes()}; d=$(mktemp -d) || exit 1; trap 'rm -rf "$d"' EXIT;
+docker ps -a --format '{{.Names}}' > "$d/names" || exit 1;
+export LC_ALL=C;
+awkProg='{
+  i=(NR-1)%limit; text[i]=substr($0,1,512); cut[i]=(length($0)>512)
+} END {
+  start=(NR>limit ? NR-limit : 0);
+  if (NR>limit) print "cut" > flag;
+  for (n=start;n<NR;n++) {
+    i=n%limit; print text[i] > out;
+    if (cut[i]) print "cut" > flag;
+  }
+}';
+export awkProg;
+xargs -P "$(nproc 2>/dev/null || echo 2)" -I{} sh -c '
+  docker logs --since "$4" -- "$1" 2>&1 | grep -iE -e "$pat" |
+    awk -v limit="$3" -v out="$2/$1.out" -v flag="$2/$1.cut" "$awkProg"
+' _ {} "$d" "$limit" ${since} < "$d/names";
+# Reserve room for headings and the names of every affected container.
+reserve=$(wc -c < "$d/names");
+remainingBytes=$((budget - reserve * 3 - 200)); [ "$remainingBytes" -ge 0 ] || remainingBytes=0;
+remaining=$limit; : > "$d/omitted"; : > "$d/shortened";
+while read -r name; do
+  [ -s "$d/$name.out" ] || continue;
+  if [ "$remaining" -le 0 ] || [ "$remainingBytes" -le 0 ]; then
+    printf '%s\n' "$name" >> "$d/omitted"; continue;
+  fi;
+  header=$(($(printf '%s' "$name" | wc -c) + 9));
+  allowance=$((remainingBytes - header));
+  awk -v lines="$remaining" -v bytes="$allowance" '
+    NR<=lines && used+length($0)+1<=bytes { print; used+=length($0)+1 }
+  ' "$d/$name.out" > "$d/$name.show";
+  count=$(wc -l < "$d/$name.show"); total=$(wc -l < "$d/$name.out");
+  if [ "$count" -eq 0 ]; then printf '%s\n' "$name" >> "$d/omitted"; continue; fi;
+  if [ "$count" -lt "$total" ] || [ -f "$d/$name.cut" ]; then printf '%s\n' "$name" >> "$d/shortened"; fi;
+  remaining=$((remaining-count)); used=$(wc -c < "$d/$name.show"); remainingBytes=$((remainingBytes-used-header));
+done < "$d/names";
+if [ -s "$d/omitted" ]; then printf 'Omitted containers: '; tr '\n' ' ' < "$d/omitted"; printf '\n'; fi;
+if [ -s "$d/shortened" ]; then printf 'Shortened containers: '; tr '\n' ' ' < "$d/shortened"; printf '\n'; fi;
+while read -r name; do
+  if [ -s "$d/$name.show" ]; then printf '=== %s ===\n' "$name"; cat "$d/$name.show"; fi;
+done < "$d/names"`;
 }
 
 export function register(server: McpServer): void {
